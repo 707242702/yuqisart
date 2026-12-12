@@ -1,4 +1,4 @@
-export const CONTACT_EMAIL = 'luyuqi0726@gmail.com';
+export const CONTACT_EMAIL = 'hello@yuqisart.com';
 export type InquiryKind = 'portrait' | 'window-art' | 'business';
 
 export function buildMailto(subject: string, body?: string) {

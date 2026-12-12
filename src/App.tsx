@@ -10,20 +10,7 @@ import { Menu, X, ArrowRight, Github, Twitter, Instagram, PawPrint, ChevronDown,
 
 import { buildMailto, type InquiryKind } from './inquiry';
 import { InquiryDialog } from './InquiryDialog';
-const PAGE_PATHS: Record<string, string> = {
-  HOME: '/',
-  PORTRAITS: '/portraits',
-  'WINDOW ART': '/window-art',
-  COMMISSION: '/commission',
-  'FOR BUSINESS': '/business',
-  ABOUT: '/about',
-};
-
-const PATH_PAGES = Object.fromEntries(
-  Object.entries(PAGE_PATHS).map(([page, path]) => [path, page])
-) as Record<string, string>;
-
-const getPageFromPath = (path: string) => PATH_PAGES[path.replace(/\/$/, '') || '/'] || 'HOME';
+import { PAGE_PATHS, getPageFromPath } from './routes';
 
 const AnimalFace = ({ type, color = "currentColor", size = 40, className = "" }: { type: 'CAT' | 'DOG' | 'SMILE', color?: string, size?: number, className?: string }) => {
   return (
@@ -758,6 +745,13 @@ const PortraitsPage = ({ setActivePage, setShowOrderPopup }: { setActivePage: (p
   ];
   
   const allPortraits = useMemo(() => ALL_PORTRAIT_DATA, []);
+  const activeCard = useRef<HTMLButtonElement | null>(null);
+  const closeButton = useRef<HTMLButtonElement>(null);
+
+  const closeArtwork = () => {
+    setSelectedId(null);
+    activeCard.current?.focus({ preventScroll: true });
+  };
 
   const filteredPortraits = filter === 'ALL' 
     ? allPortraits 
@@ -776,94 +770,70 @@ const PortraitsPage = ({ setActivePage, setShowOrderPopup }: { setActivePage: (p
     return () => el.removeEventListener('scroll', onScroll);
   }, []);
 
+  const artworkOpen = selectedId !== null;
+  useEffect(() => {
+    if (artworkOpen) closeButton.current?.focus({ preventScroll: true });
+  }, [artworkOpen]);
+
   return (
     <div ref={scrollRef} className="h-full overflow-y-auto font-sans bg-bg relative scroll-smooth custom-scrollbar">
-      <div className="w-full pt-24 md:pt-[138px] px-6 md:pl-[104px] md:pr-16">
-        <PageTitle text="Custom Pet Portraits" />
-        <div className="max-w-2xl">
-          <p className="text-sm md:text-base leading-relaxed text-ink/60">
-            Hand-drawn digital portraits created in my signature illustration style. Each portrait is carefully illustrated from your favorite photo and delivered as a high-resolution digital artwork, ready for printing, framing, or sharing.
-          </p>
-        </div>
-
-        <div className="w-full h-[1px] bg-ink/5 mt-8 md:mt-10 mb-10" />
-
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-10 lg:gap-20 mb-12 md:mb-16">
-          <section>
-            <h3 className="text-[10px] uppercase tracking-[0.4em] font-bold text-ink/40 mb-6">Pricing</h3>
-            <div className="space-y-4">
-              {[
-                { label: '1 Pet', price: '$80' },
-                { label: '2 Pets', price: '$120' },
-                { label: '3 Pets', price: '$160' },
-              ].map((pkg) => (
-                <div key={pkg.label} className="flex items-center justify-between border-b border-ink/5 pb-4">
-                  <span className="text-sm md:text-base font-bold uppercase tracking-[0.18em] text-ink">{pkg.label}</span>
-                  <span className="text-sm md:text-base font-bold text-accent-orange">{pkg.price}</span>
-                </div>
-              ))}
-            </div>
-            <p className="mt-6 text-[10px] md:text-[11px] leading-relaxed text-ink/45 max-w-md">
-              Prices shown in USD for digital files. Physical printing and shipping are quoted separately.
+      <div className="w-full px-6 pt-8 max-[375px]:pt-6 md:px-10 md:pt-16 xl:pl-[104px] xl:pr-16 xl:pt-[108px]">
+        <header className="grid gap-5 max-[375px]:gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(260px,340px)] lg:items-start lg:gap-10 xl:grid-cols-[minmax(0,1fr)_minmax(320px,390px)] xl:gap-16">
+          <div className="lg:pt-2">
+            <h1 className="text-[clamp(1.625rem,7vw,2rem)] font-bold uppercase leading-[0.98] tracking-[-0.055em] text-ink max-[375px]:text-[1.45rem] md:text-4xl lg:text-[clamp(2.25rem,4.15vw,4.5rem)]">
+              Custom Pet <span className="lg:block">Portraits</span>
+            </h1>
+            <p className="mt-3 max-w-[29rem] text-pretty text-[15px] leading-relaxed text-ink/80 lg:mt-5 lg:text-[17px]">
+              Send me a favorite photo and I’ll turn it into a hand-drawn digital portrait. You’ll receive a high-resolution file.
             </p>
-          </section>
+          </div>
 
-          <section>
-            <h3 className="text-[10px] uppercase tracking-[0.4em] font-bold text-ink/40 mb-6">What's Included</h3>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-4">
+          <section aria-label="Portrait pricing and ordering" className="border border-ink/10 bg-white/30 p-5 max-[375px]:p-4 md:max-w-md lg:max-w-none lg:p-6 xl:p-7">
+            <dl aria-label="Portrait prices in US dollars" className="grid grid-cols-3 divide-x divide-ink/10">
               {[
-                'High-resolution digital artwork',
-                'Print-ready PNG or JPG upon request',
-                'Personal use',
-                'Revision scope and turnaround confirmed in your quote',
-              ].map((item) => (
-                <div key={item} className="flex items-start gap-3 border-b border-ink/5 pb-4">
-                  <span className="mt-1.5 h-1.5 w-1.5 rounded-full bg-accent-orange flex-shrink-0" />
-                  <span className="text-[11px] md:text-xs leading-relaxed text-ink/65">{item}</span>
+                { label: '1 pet', price: '$80' },
+                { label: '2 pets', price: '$120' },
+                { label: '3 pets', price: '$160' },
+              ].map(({ label, price }) => (
+                <div key={label} className="flex min-w-0 flex-col items-center gap-1 text-center">
+                  <dt className="text-xs font-medium text-ink/70 md:text-sm">{label}</dt>
+                  <dd className="text-xl font-normal leading-none tracking-tight text-ink xl:text-2xl">{price}</dd>
                 </div>
               ))}
-            </div>
-          </section>
-        </div>
-
-        <section className="border-t border-b border-ink/5 py-8 md:py-10 mb-12 md:mb-20">
-          <div className="grid grid-cols-1 lg:grid-cols-[0.7fr_1.3fr_auto] gap-8 lg:gap-10 items-start lg:items-center">
-            <div>
-              <h3 className="text-[10px] uppercase tracking-[0.4em] font-bold text-accent-orange mb-3">How to Order</h3>
-              <p className="text-[11px] md:text-xs leading-relaxed text-ink/45">
-                A quick overview before you start.
-              </p>
-            </div>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-5 md:gap-8">
-              {[
-                { step: '01', text: 'Tell me about your pet and the portrait you have in mind.' },
-                { step: '02', text: 'Send your inquiry email with one or more pet photos attached.' },
-                { step: '03', text: 'Review the quote and timeline. After you confirm, I’ll email a separate payment invoice.' },
-              ].map((item) => (
-                <div key={item.step} className="flex gap-4">
-                  <span className="text-[10px] uppercase tracking-[0.25em] font-bold text-ink/30">{item.step}</span>
-                  <p className="text-[11px] md:text-xs leading-relaxed text-ink/65">{item.text}</p>
-                </div>
-              ))}
-            </div>
+            </dl>
             <button
               type="button"
               onClick={() => setShowOrderPopup(true)}
-              className="flex w-fit px-8 py-4 bg-ink text-bg uppercase text-[10px] font-bold tracking-[0.35em] hover:bg-accent-orange transition-all rounded-full items-center gap-3"
+              className="mt-5 inline-flex min-h-[48px] w-full items-center justify-center gap-3 rounded-full bg-[color:color-mix(in_srgb,var(--color-accent-orange)_88%,var(--color-ink))] px-5 py-3.5 text-center text-sm font-medium text-white transition-colors hover:bg-[color:color-mix(in_srgb,var(--color-accent-orange)_78%,var(--color-ink))] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent-orange lg:min-h-[52px]"
             >
-              Request a Portrait Quote <ArrowRight size={14} />
+              Request a Portrait Quote <ArrowRight size={16} className="shrink-0" aria-hidden="true" />
             </button>
-          </div>
-        </section>
-          
-          <div className="flex flex-col md:flex-row justify-end items-start md:items-end gap-6 md:gap-8 mb-12 md:mb-24">
+            <p className="mt-3 text-center text-xs leading-snug text-ink/70">
+              USD. Prints and shipping quoted separately.
+            </p>
+            <details className="group mt-2.5 text-center">
+              <summary className="mx-auto flex min-h-6 w-fit cursor-pointer list-none items-center gap-1.5 text-xs font-normal text-ink underline decoration-ink/30 underline-offset-4 hover:decoration-ink [&::-webkit-details-marker]:hidden">
+                What’s included &amp; how to order <ChevronDown size={14} className="transition-transform group-open:rotate-180" />
+              </summary>
+              <div className="mt-3 space-y-2 border-t border-ink/10 pt-3 text-left text-sm leading-relaxed text-ink/80">
+                <p>Includes high-resolution artwork for personal use. A print-ready PNG or JPG is available on request.</p>
+                <p>Tell me about your pet and attach reference photos to your inquiry email. I’ll confirm the quote, revisions and turnaround. Once you confirm, I’ll send a separate payment invoice.</p>
+              </div>
+            </details>
+          </section>
+        </header>
+
+        <div className="mt-5 mb-3 flex flex-wrap items-center justify-between gap-x-5 gap-y-2 border-t max-[375px]:gap-x-2 border-ink/10 pt-3 lg:mt-8 lg:mb-4 lg:pt-4">
+          <h2 id="portrait-gallery-label" className="text-lg font-semibold tracking-tight text-ink lg:text-2xl">Portrait gallery</h2>
             {/* Balloon Navigation */}
-            <div className="flex gap-3 md:gap-6 items-center flex-wrap">
-              <span className="text-[9px] md:text-[10px] font-bold uppercase tracking-[0.4em] text-ink/40 mr-1 md:mr-2">Filter by Palette</span>
+            <div className="flex items-center gap-2.5 max-[375px]:gap-1.5 md:gap-4">
+              <span className="hidden text-xs font-medium text-ink/70 sm:inline">Filter</span>
               {categories.map((cat) => (
                 <div key={cat.name} className="relative group">
                   <motion.button
-                    onMouseEnter={() => handleFilterChange(cat.name)}
+                    type="button"
+                    aria-label={`Filter: ${cat.name}`}
+                    aria-pressed={filter === cat.name}
                     onClick={() => handleFilterChange(cat.name)}
                     whileHover={{ 
                       scale: 1.4, 
@@ -871,7 +841,7 @@ const PortraitsPage = ({ setActivePage, setShowOrderPopup }: { setActivePage: (p
                       backgroundColor: cat.hoverColor 
                     }}
                     whileTap={{ scale: 0.9 }}
-                    className={`w-6 h-6 md:w-8 md:h-8 transition-all shadow-md relative fuzzy ${
+                    className={`size-5 md:size-7 transition-all shadow-md relative fuzzy ${
                       filter === cat.name ? 'ring-2 ring-offset-4 ring-ink/40' : 'hover:ring-2 hover:ring-offset-2 hover:ring-ink/10'
                     }`}
                     style={{ 
@@ -897,27 +867,30 @@ const PortraitsPage = ({ setActivePage, setShowOrderPopup }: { setActivePage: (p
             </div>
           </div>
         
-        <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-4 auto-rows-[180px] md:auto-rows-[220px]">
-            {filteredPortraits.map((p) => (
-              <motion.div
+        <section aria-labelledby="portrait-gallery-label" className="[container-type:inline-size]">
+          <div className="grid grid-cols-2 gap-3 auto-rows-[calc((100cqw_-_0.75rem)/2)] md:grid-cols-3 md:gap-4 md:auto-rows-[calc((100cqw_-_2rem)/3)] xl:grid-cols-5 xl:auto-rows-[calc((100cqw_-_4rem)/5)]">
+            {filteredPortraits.map((p, index) => (
+              <motion.button
+                type="button"
                 key={p.id}
-                onClick={() => setSelectedId(p.id)}
+                aria-label={`View ${p.title}`}
+                onClick={(event) => { activeCard.current = event.currentTarget; setSelectedId(p.id); }}
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 transition={{ duration: 0.2 }}
                 whileHover={{ y: -4, zIndex: 10 }}
-                className={`group cursor-pointer relative overflow-hidden bg-ink/5 ${
-                  p.isLarge ? 'col-span-2 row-span-2' : 'col-span-1 row-span-1'
+                className={`group cursor-pointer relative overflow-hidden bg-ink/5 text-left focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-accent-orange ${
+                  p.isComparison ? 'col-span-2 row-span-2' : p.isLarge ? 'md:col-span-2 md:row-span-2' : ''
                 }`}
               >
                 <div className="w-full h-full relative overflow-hidden">
                   {p.isComparison ? (
                     <div className="flex h-full w-full relative">
                       <div className="w-1/2 h-full relative overflow-hidden border-r border-white/10">
-                        <img src={p.photoSrc} alt="Original" className="w-full h-full object-cover grayscale" />
+                        <img src={p.photoSrc} alt="Original" loading="lazy" decoding="async" className="w-full h-full object-cover grayscale" />
                       </div>
                       <div className="w-1/2 h-full relative overflow-hidden">
-                        <img src={p.artSrc} alt="Illustration" className="w-full h-full object-cover" />
+                        <img src={p.artSrc} alt="Illustration" loading="lazy" decoding="async" className="w-full h-full object-cover" />
                       </div>
                       <div className="absolute top-2 left-2 bg-accent-orange text-[7px] text-white px-1.5 py-0.5 rounded-full uppercase font-bold tracking-widest">B&A</div>
                     </div>
@@ -934,6 +907,9 @@ const PortraitsPage = ({ setActivePage, setShowOrderPopup }: { setActivePage: (p
                     <img
                       src={p.src}
                       alt={p.title}
+                      loading={index < 4 ? 'eager' : 'lazy'}
+                      fetchPriority={index < 4 ? 'high' : 'auto'}
+                      decoding="async"
                       className="w-full h-full object-cover transition-all duration-700 ease-out group-hover:scale-105"
                     />
                   )}
@@ -944,9 +920,10 @@ const PortraitsPage = ({ setActivePage, setShowOrderPopup }: { setActivePage: (p
                     <p className="text-[10px] text-white font-bold uppercase tracking-tighter">{p.title}</p>
                   </div>
                 </div>
-              </motion.div>
+              </motion.button>
             ))}
-        </div>
+          </div>
+        </section>
 
         {/* Scroll to top button */}
         <AnimatePresence>
@@ -955,6 +932,7 @@ const PortraitsPage = ({ setActivePage, setShowOrderPopup }: { setActivePage: (p
               initial={{ opacity: 0, scale: 0.8 }}
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.8 }}
+              aria-label="Back to top"
               onClick={() => scrollRef.current?.scrollTo({ top: 0, behavior: 'smooth' })}
               className="fixed bottom-8 right-8 z-[50] w-12 h-12 bg-ink text-bg rounded-full flex items-center justify-center shadow-xl hover:bg-accent-orange transition-colors"
             >
@@ -973,7 +951,16 @@ const PortraitsPage = ({ setActivePage, setShowOrderPopup }: { setActivePage: (p
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             className="fixed inset-0 z-[100] flex items-center justify-center p-4 md:p-20 bg-bg/98 backdrop-blur-2xl"
-            onClick={() => setSelectedId(null)}
+            role="dialog"
+            aria-modal="true"
+            aria-label="Artwork preview"
+            onClick={closeArtwork}
+            onKeyDown={(event) => {
+              if (event.key === 'Escape') {
+                event.stopPropagation();
+                closeArtwork();
+              }
+            }}
           >
             {/* Navigation Buttons */}
             <button 
@@ -1005,10 +992,13 @@ const PortraitsPage = ({ setActivePage, setShowOrderPopup }: { setActivePage: (p
               onClick={(e) => e.stopPropagation()}
             >
               <button 
-                onClick={() => setSelectedId(null)}
-                className="absolute top-4 right-4 md:top-6 md:right-6 z-30 p-4 md:p-3 hover:bg-ink/5 rounded-full transition-colors"
+                ref={closeButton}
+                type="button"
+                aria-label="Close artwork preview"
+                onClick={closeArtwork}
+                className="absolute top-3 right-3 z-30 flex items-center gap-2 rounded-full bg-white px-3 py-2 text-xs font-bold text-ink shadow-sm hover:bg-bg md:top-6 md:right-6"
               >
-                <X size={28} className="md:w-6 md:h-6" />
+                <X size={18} aria-hidden="true" /> Close
               </button>
               
               <div className="w-full md:w-3/5 h-[40vh] md:h-auto overflow-hidden bg-ink/5">
@@ -1017,7 +1007,7 @@ const PortraitsPage = ({ setActivePage, setShowOrderPopup }: { setActivePage: (p
                   if (!sel) return null;
                   if (sel.isComparison) return <BeforeAfterSlider photoSrc={sel.photoSrc} artSrc={sel.artSrc} />;
                   if (sel.type === 'video') return <video src={sel.src} autoPlay loop muted playsInline className="w-full h-full object-cover" />;
-                  return <img src={sel.src} alt="Selected Portrait" className="w-full h-full object-cover" />;
+                  return <img src={sel.src} alt="Selected Portrait" className="w-full h-full object-contain" />;
                 })()}
               </div>
               
@@ -1337,7 +1327,7 @@ const CommissionPage = ({ setShowOrderPopup }: { setShowOrderPopup: (show: boole
     { 
       num: '01', 
       title: 'TELL ME WHAT YOU HAVE IN MIND',
-      content: 'Choose a digital pet portrait or 3D-printed window art. Tell me what you have in mind, and attach pet photos when you send your email.'
+      content: 'Tell me what you’d like to commission and how you plan to use it. For pet portraits, attach a few reference photos when you send your email.'
     },
     { 
       num: '02', 
@@ -1363,20 +1353,44 @@ const CommissionPage = ({ setShowOrderPopup }: { setShowOrderPopup: (show: boole
           {/* Left Side: Intro & Action */}
           <div className="lg:w-1/3 flex flex-col items-start">
             <p className="text-sm md:text-base leading-relaxed text-ink/60 mb-12 max-w-sm text-left">
-              Choose a hand-drawn digital portrait or a physical 3D-printed silhouette. Start with an inquiry. You’re not placing an order or paying today.
+              Pet portraits are my specialty. I also make 3D-printed window art and take on custom illustration projects. Start with an inquiry; there’s nothing to pay today.
             </p>
             
-            <div className="flex flex-col items-start gap-3">
+            <div className="inline-grid max-w-full justify-items-stretch gap-3 self-start">
               <button
                 onClick={() => setShowOrderPopup(true)}
-                className="flex px-10 py-5 bg-ink text-bg uppercase text-[10px] font-bold tracking-[0.4em] hover:bg-accent-orange transition-all rounded-full items-center gap-3 w-fit"
+                className="flex px-10 py-5 bg-ink text-bg uppercase text-[10px] font-bold tracking-[0.4em] hover:bg-accent-orange transition-all rounded-full items-center justify-center gap-3 w-full"
               >
                 REQUEST A QUOTE <ArrowRight size={14} />
               </button>
-              <span className="text-[10px] font-bold tracking-[0.2em] text-[#DB562E] uppercase pl-10">
-                PORTRAITS FROM $80 · WINDOW ART FROM $45
-              </span>
+              <p className="whitespace-nowrap px-1 text-center text-[9px] font-bold leading-relaxed tracking-[0.11em] text-[#DB562E] uppercase">
+                <span className="inline-block whitespace-nowrap">Portraits from $80</span>{' · '}
+                <span className="inline-block whitespace-nowrap">Window Art from $45</span>
+              </p>
             </div>
+            <section aria-labelledby="other-commission-title" className="mt-10 w-full max-w-sm border-t border-ink/10 pt-6">
+              <h3 id="other-commission-title" className="text-sm font-bold text-ink">Have something else in mind?</h3>
+              <p className="mt-3 text-sm leading-relaxed text-ink/70">
+                From fruit and vegetables to curious little creatures, I take on custom illustration projects for individuals and businesses. Pricing depends on the project and how the artwork will be used.
+              </p>
+              <a href={buildMailto("Inquiry: Custom illustration")} className="mt-4 inline-block text-sm font-bold text-ink underline decoration-accent-orange underline-offset-4 hover:text-accent-orange">
+                Ask about a custom illustration →
+              </a>
+              <ul aria-label="More illustration examples" className="mt-5 grid grid-cols-3 gap-2 md:gap-3">
+                {[
+                  { file: 'fruit-basket', alt: 'Orange fruit in a blue wire basket' },
+                  { file: 'onion-character', alt: 'An orange onion character with blue leaves and a curling mouth' },
+                  { file: 'wheeled-creature', alt: 'A curious orange creature with blue wheels' },
+                  { file: 'blue-botanical', alt: 'Three spotted blue leaves against a cream background' },
+                  { file: 'coastal-landscape', alt: 'White cliffs and blue water under an orange sky' },
+                  { file: 'geometric-study', alt: 'Repeating geometric forms against an orange background' },
+                ].map(({ file, alt }) => (
+                  <li key={file}>
+                    <img src={`/images/commission/${file}.jpg`} alt={alt} width={1800} height={1800} loading="lazy" decoding="async" className="aspect-square w-full object-contain" />
+                  </li>
+                ))}
+              </ul>
+            </section>
           </div>
 
           {/* Right Side: Steps */}
@@ -1446,7 +1460,7 @@ const BusinessPage = ({ onInquiry }: { onInquiry: () => void }) => {
     <div className="h-full flex flex-col font-sans bg-bg overflow-y-auto custom-scrollbar pb-24">
       <div className="w-full pt-24 md:pt-[138px] px-6 md:pl-[104px] md:pr-16">
         <div className="mb-8 md:mb-16">
-          <PageTitle text="Art for Pet-Friendly Spaces" />
+          <PageTitle text="Art for Your Space" />
           <div className="w-full h-[1px] bg-ink/5 mt-6 md:mt-8" />
         </div>
 
@@ -1454,7 +1468,7 @@ const BusinessPage = ({ onInquiry }: { onInquiry: () => void }) => {
           {/* Left Side: Intro & Action */}
           <div className="lg:w-1/3">
             <p className="text-sm md:text-base leading-relaxed text-ink/60 mb-12 max-w-sm">
-              I make custom art for pet-friendly spaces, including grooming salons, pet shops, clinics and cafés. If you’re considering an in-store display, a small batch for your shop, or a referral partnership, tell me what you have in mind. Availability and terms are discussed case by case.
+              I make custom illustrations and 3D-printed window art for your business. Tell me where the artwork would go and what you have in mind. A photo of the space is welcome, but not required.
             </p>
             
             <motion.button type="button" onClick={onInquiry}
@@ -1462,12 +1476,26 @@ const BusinessPage = ({ onInquiry }: { onInquiry: () => void }) => {
               whileTap={{ scale: 0.98 }}
               className="inline-block px-10 py-5 bg-ink text-bg uppercase text-[10px] font-bold tracking-[0.4em] hover:bg-accent-orange transition-all rounded-full"
             >
-                Start a business inquiry →
+                Let’s talk about your project →
               </motion.button>
           </div>
 
-          {/* Right Side: Process */}
+          {/* Right Side: Mockups & Process */}
           <div className="lg:w-2/3">
+            <section aria-labelledby="business-mockup-title" className="mb-14">
+              <h3 id="business-mockup-title" className="text-[12px] uppercase tracking-[0.35em] font-bold text-accent-orange mb-3">Art in context</h3>
+              <p className="mb-6 text-sm text-ink/65">A few ways to picture artwork in a space.</p>
+              <div className="grid grid-cols-1 sm:grid-cols-[minmax(0,3fr)_minmax(0,4fr)] items-start gap-5">
+                <figure>
+                  <img src="/images/business/cafe-counter-mockup.png" width={1254} height={1254} loading="lazy" decoding="async" alt="Framed blue raccoon illustration on a café counter, next to a coffee grinder and pastry display" className="block h-auto w-full rounded-xl" />
+                  <figcaption className="mt-2 text-xs text-ink/65">Café counter · Concept mockup</figcaption>
+                </figure>
+                <figure>
+                  <img src="/images/business/grooming-studio-mockup.png" width={1448} height={1086} loading="lazy" decoding="async" alt="A group of framed animal illustrations on the wall of a grooming studio reception" className="block h-auto w-full rounded-xl" />
+                  <figcaption className="mt-2 text-xs text-ink/65">Grooming studio · Concept mockup</figcaption>
+                </figure>
+              </div>
+            </section>
             <div className="mb-12">
               <h3 className="text-[12px] uppercase tracking-[0.4em] font-bold text-accent-orange mb-8">Service Process</h3>
               <div className="space-y-12">
