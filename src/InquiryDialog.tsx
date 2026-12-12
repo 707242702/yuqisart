@@ -3,6 +3,12 @@ import { X } from 'lucide-react';
 import { CONTACT_EMAIL, buildInquiry, buildMailto, type InquiryKind } from './inquiry';
 
 const fieldClass = 'mt-1.5 w-full rounded-lg border border-ink/15 bg-white/75 px-3 py-2.5 text-base text-ink outline-offset-2 focus:outline-accent-orange md:text-sm';
+const windowColorExamples = [
+  { name: 'Red', image: '/images/clean/window-red.jpg' },
+  { name: 'Blue', image: '/images/clean/window-blue.jpg' },
+  { name: 'Dark Green', image: '/images/clean/window-darkgreen.jpg' },
+  { name: 'Lime Green', image: '/images/clean/window-limegreen.jpg' },
+];
 const actionClass = 'inline-flex items-center justify-center rounded-full px-5 py-3 text-xs font-bold uppercase tracking-widest focus-visible:outline focus-visible:outline-offset-4 focus-visible:outline-accent-orange';
 const Field = ({ label, children }: { label: string; children: ReactNode }) => (
   <label className="block text-sm font-medium text-ink/80">
@@ -115,6 +121,39 @@ export function InquiryDialog({ kind, onClose }: { kind: InquiryKind; onClose: (
             </label>
           </>}
         </div>
+
+        {windowArt && (
+          <section aria-label="Window art material and color examples" className="space-y-3 rounded-xl border border-ink/10 bg-white/30 p-3.5">
+            <div className="grid items-start gap-4 sm:grid-cols-2">
+              <figure className="space-y-2">
+                <video aria-label="Close-up of 3D-printed window art" controls muted playsInline preload="metadata"
+                  poster="/images/window-art/material-poster.jpg"
+                  className="aspect-video w-full rounded-lg bg-ink/5 object-contain">
+                  <source src="/images/window-art/material-detail.mp4" type="video/mp4" />
+                </video>
+                <figcaption className="text-xs leading-relaxed text-ink/75">A closer look at the 3D-printed finish.</figcaption>
+              </figure>
+              <div>
+                <p className="mb-2 text-xs font-bold uppercase tracking-wider text-ink/75">Color examples</p>
+                <div className="grid grid-cols-4 gap-1.5 sm:gap-2">
+                  {windowColorExamples.map(({ name, image }) => (
+                    <button key={name} type="button" aria-pressed={fields.color === name}
+                      onClick={() => {
+                        setFields(previous => ({ ...previous, color: name }));
+                        setCopyStatus('');
+                      }}
+                      className="min-w-0 rounded text-center text-[10px] leading-tight focus-visible:outline focus-visible:outline-offset-2 focus-visible:outline-accent-orange">
+                      <img src={image} alt="" width={80} height={80}
+                        className={'mb-1 aspect-square w-full rounded border-2 object-cover ' + (fields.color === name ? 'border-accent-orange' : 'border-transparent')} />
+                      {name}
+                    </button>
+                  ))}
+                </div>
+                <p className="mt-2 text-xs leading-relaxed text-ink/70">Tap a sample or type a color above. I’ll confirm the finish and availability in your quote.</p>
+              </div>
+            </div>
+          </section>
+        )}
 
         <Field label={business ? 'What are you planning?' : 'Anything else? (optional)'}>
           <textarea className={fieldClass} rows={3} maxLength={500}
