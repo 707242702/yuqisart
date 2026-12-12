@@ -6,9 +6,10 @@
 import React, { useEffect, useRef, useState, useMemo } from 'react';
 import Matter from 'matter-js';
 import { motion, AnimatePresence } from 'motion/react';
-import { Menu, X, ArrowRight, Github, Twitter, Instagram, PawPrint, ChevronDown, ChevronLeft, ChevronRight, PlayCircle, Dog, Mail, Send } from 'lucide-react';
+import { Menu, X, ArrowRight, Github, Twitter, Instagram, PawPrint, ChevronDown, ChevronLeft, ChevronRight, Dog, Mail } from 'lucide-react';
 
-const CONTACT_EMAIL = 'luyuqi0726@gmail.com';
+import { buildMailto, type InquiryKind } from './inquiry';
+import { InquiryDialog } from './InquiryDialog';
 const PAGE_PATHS: Record<string, string> = {
   HOME: '/',
   PORTRAITS: '/portraits',
@@ -23,16 +24,6 @@ const PATH_PAGES = Object.fromEntries(
 ) as Record<string, string>;
 
 const getPageFromPath = (path: string) => PATH_PAGES[path.replace(/\/$/, '') || '/'] || 'HOME';
-
-const buildEmailUrl = (subject: string, body?: string) => {
-  const params = new URLSearchParams({ view: 'cm', fs: '1', to: CONTACT_EMAIL, su: subject });
-  if (body) params.set('body', body);
-  return `https://mail.google.com/mail/?${params.toString()}`;
-};
-
-const openEmailDraft = (subject: string, body?: string) => {
-  window.open(buildEmailUrl(subject, body), '_blank', 'noopener,noreferrer');
-};
 
 const AnimalFace = ({ type, color = "currentColor", size = 40, className = "" }: { type: 'CAT' | 'DOG' | 'SMILE', color?: string, size?: number, className?: string }) => {
   return (
@@ -146,7 +137,7 @@ const InteractiveLetter = ({ char }: { char: string, key?: string }) => {
   );
 };
 
-const Sidebar = ({ activePage, setActivePage, isOpen, setIsOpen, setActiveOverlay, setShowOrderPopup }: { activePage: string, setActivePage: (page: string) => void, isOpen?: boolean, setIsOpen?: (open: boolean) => void, setActiveOverlay: (overlay: string | null) => void, setShowOrderPopup: (show: boolean) => void }) => {
+const Sidebar = ({ activePage, setActivePage, isOpen, setIsOpen, setActiveOverlay }: { activePage: string, setActivePage: (page: string) => void, isOpen?: boolean, setIsOpen?: (open: boolean) => void, setActiveOverlay: (overlay: string | null) => void }) => {
   const menuItems = [
     { name: 'HOME', color: '#DB562E' },
     { name: 'PORTRAITS', color: '#8DB7D2' },
@@ -229,9 +220,8 @@ const Sidebar = ({ activePage, setActivePage, isOpen, setIsOpen, setActiveOverla
           {/* Highlighted Social Links */}
           <div className="flex gap-3 items-center mt-2">
             <motion.a
-              href={buildEmailUrl("Inquiry - Yuqi's Art")}
-              target="_blank"
-              rel="noopener noreferrer"
+              href={buildMailto("Inquiry: Yuqi's Art")}
+              aria-label="Email Yuqi"
               whileHover={{ scale: 1.2, rotate: -5 }}
               whileTap={{ scale: 0.9 }}
               className="w-7 h-7 flex items-center justify-center bg-[#DB562E] text-white fuzzy shadow-lg"
@@ -587,12 +577,12 @@ const ShapesCanvas = ({ setActivePage }: { setActivePage: (page: string) => void
         <div className="w-full pt-20 md:pt-[138px] px-6 md:pl-[104px] md:pr-16 pb-20">
           <h1 className="text-[10vw] md:text-[8vw] landscape:text-[12vh] font-bold leading-[0.95] tracking-tighter uppercase text-ink opacity-90 pointer-events-auto flex flex-col items-start mb-8 md:mb-12">
             <span className="flex flex-wrap">{"Hand-drawn".split("").map((c, i) => <InteractiveLetter key={`c-${i}`} char={c} />)}</span>
-            <span className="flex flex-wrap">{"portraits & bespoke".split("").map((c, i) => <InteractiveLetter key={`y-${i}`} char={c} />)}</span>
-            <span className="flex flex-wrap">{"window art.".split("").map((c, i) => <InteractiveLetter key={`f-${i}`} char={c} />)}</span>
+            <span className="flex flex-wrap">{"pet portraits &".split("").map((c, i) => <InteractiveLetter key={`y-${i}`} char={c} />)}</span>
+            <span className="flex flex-wrap">{"3D window art.".split("").map((c, i) => <InteractiveLetter key={`f-${i}`} char={c} />)}</span>
           </h1>
           <div className="max-w-xl">
             <p className="text-sm md:text-base leading-relaxed text-ink/60">
-              Yuqi creates custom pet portraits and bespoke window art in her Seattle studio. Each piece begins with a hand-drawn illustration inspired by your companion.
+              From my Seattle studio, I create hand-drawn digital pet portraits and made-to-order 3D-printed window art. Portraits come as high-resolution files; physical prints are quoted separately.
             </p>
           </div>
           
@@ -630,7 +620,7 @@ const ShapesCanvas = ({ setActivePage }: { setActivePage: (page: string) => void
   );
 };
 
-const BeforeAfterSlider = ({ photoSrc, artSrc, client, style }: { photoSrc: string, artSrc: string, client: string, style: string }) => {
+const BeforeAfterSlider = ({ photoSrc, artSrc }: { photoSrc: string, artSrc: string }) => {
   const [sliderPos, setSliderPos] = useState(50);
   const containerRef = useRef<HTMLDivElement>(null);
   const rafRef = useRef<number | null>(null);
@@ -744,11 +734,8 @@ function buildPortraitGallery() {
   return items.map((item, i) => ({
     id: i + 1,
     title: item.isComparison ? `Before & After #${String(i+1).padStart(3,'0')}` : item.type === 'video' ? `Studio Reel #${String(i+1).padStart(3,'0')}` : item.category === 'PEOPLE' ? `Portrait #${String(i+1).padStart(3,'0')}` : item.category === 'OTHERS' ? `Study #${String(i+1).padStart(3,'0')}` : `Soul Study #${String(i+1).padStart(3,'0')}`,
-    description: 'A unique commission from Yuqi Studio.',
     color: item.category === 'PEOPLE' ? '#8DB7D2' : item.category === 'BEFORE & AFTER' ? '#3C6CA2' : item.category === 'OTHERS' ? '#A5A198' : '#DB562E',
     isLarge: item.isLarge || (!item.isComparison && item.type !== 'video' && i % 12 === 0),
-    client: ['Seattle Local','Tokyo Resident','Private Collection','Paris Studio'][i % 4],
-    style: ['Contemporary Cut-out','Minimalist Line','Soul Study','Abstract Essence'][i % 4],
     ...item,
   }));
 }
@@ -761,7 +748,6 @@ const PortraitsPage = ({ setActivePage, setShowOrderPopup }: { setActivePage: (p
   const [activeAccordion, setActiveAccordion] = useState<string | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const [showScrollTop, setShowScrollTop] = useState(false);
-  const [showMaterialVideo, setShowMaterialVideo] = useState(false);
   
   const categories = [
     { name: 'ANIMALS',       color: '#DB562E', hoverColor: '#FF7A50', shape: '60% 40% 30% 70% / 60% 30% 70% 40%' },
@@ -818,7 +804,7 @@ const PortraitsPage = ({ setActivePage, setShowOrderPopup }: { setActivePage: (p
               ))}
             </div>
             <p className="mt-6 text-[10px] md:text-[11px] leading-relaxed text-ink/45 max-w-md">
-              Digital file only. Printing is not included.
+              Prices shown in USD for digital files. Physical printing and shipping are quoted separately.
             </p>
           </section>
 
@@ -829,8 +815,7 @@ const PortraitsPage = ({ setActivePage, setShowOrderPopup }: { setActivePage: (p
                 'High-resolution digital artwork',
                 'Print-ready PNG or JPG upon request',
                 'Personal use',
-                'Two minor revisions included',
-                'Typical turnaround: 5-7 business days',
+                'Revision scope and turnaround confirmed in your quote',
               ].map((item) => (
                 <div key={item} className="flex items-start gap-3 border-b border-ink/5 pb-4">
                   <span className="mt-1.5 h-1.5 w-1.5 rounded-full bg-accent-orange flex-shrink-0" />
@@ -851,9 +836,9 @@ const PortraitsPage = ({ setActivePage, setShowOrderPopup }: { setActivePage: (p
             </div>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-5 md:gap-8">
               {[
-                { step: '01', text: 'Submit your order through the Commission page.' },
-                { step: '02', text: 'Upload your favorite pet photo and provide any notes.' },
-                { step: '03', text: 'Your portrait is illustrated and delivered as high-resolution digital artwork.' },
+                { step: '01', text: 'Tell me about your pet and the portrait you have in mind.' },
+                { step: '02', text: 'Send your inquiry email with one or more pet photos attached.' },
+                { step: '03', text: 'Review the quote and timeline. After you confirm, I’ll email a separate payment invoice.' },
               ].map((item) => (
                 <div key={item.step} className="flex gap-4">
                   <span className="text-[10px] uppercase tracking-[0.25em] font-bold text-ink/30">{item.step}</span>
@@ -866,7 +851,7 @@ const PortraitsPage = ({ setActivePage, setShowOrderPopup }: { setActivePage: (p
               onClick={() => setShowOrderPopup(true)}
               className="flex w-fit px-8 py-4 bg-ink text-bg uppercase text-[10px] font-bold tracking-[0.35em] hover:bg-accent-orange transition-all rounded-full items-center gap-3"
             >
-              Start Order <ArrowRight size={14} />
+              Request a Portrait Quote <ArrowRight size={14} />
             </button>
           </div>
         </section>
@@ -1030,7 +1015,7 @@ const PortraitsPage = ({ setActivePage, setShowOrderPopup }: { setActivePage: (p
                 {(() => {
                   const sel = allPortraits.find(p => p.id === selectedId);
                   if (!sel) return null;
-                  if (sel.isComparison) return <BeforeAfterSlider photoSrc={sel.photoSrc} artSrc={sel.artSrc} client={sel.client} style={sel.style} />;
+                  if (sel.isComparison) return <BeforeAfterSlider photoSrc={sel.photoSrc} artSrc={sel.artSrc} />;
                   if (sel.type === 'video') return <video src={sel.src} autoPlay loop muted playsInline className="w-full h-full object-cover" />;
                   return <img src={sel.src} alt="Selected Portrait" className="w-full h-full object-cover" />;
                 })()}
@@ -1051,7 +1036,7 @@ const PortraitsPage = ({ setActivePage, setShowOrderPopup }: { setActivePage: (p
                     }}
                     className="w-full py-4 bg-[#DB562E] text-white uppercase text-[11px] font-bold tracking-[0.2em] hover:bg-ink transition-all shadow-lg flex items-center justify-center gap-3 mb-8"
                   >
-                    ORDER A PORTRAIT →
+                    REQUEST A PORTRAIT QUOTE →
                   </button>
                   
                   <div className="space-y-4 border-t border-b border-ink/5 py-6 mb-8">
@@ -1059,9 +1044,9 @@ const PortraitsPage = ({ setActivePage, setShowOrderPopup }: { setActivePage: (p
                       { label: 'Type', value: 'Custom Digital Pet Portrait' },
                       { label: 'Pricing', value: '1 Pet $80 / 2 Pets $120 / 3 Pets $160' },
                       { label: 'Format', value: 'Print-ready PNG or JPG upon request' },
-                      { label: 'Turnaround', value: 'Digital delivery within 5-7 business days' },
+                      { label: 'Turnaround', value: 'Digital delivery date confirmed in your quote' },
                       { label: 'Usage', value: 'Personal use rights included (Perfect for prints, frames, or gifts)' },
-                      { label: 'Includes', value: 'High-resolution digital artwork + two minor revisions' }
+                      { label: 'Includes', value: 'High-resolution digital file; physical print quoted separately' }
                     ].map((row) => (
                       <div key={row.label} className="flex flex-col gap-0.5">
                         <span className="text-[8px] uppercase text-ink/40 tracking-[0.2em] font-bold">{row.label}</span>
@@ -1083,8 +1068,8 @@ const PortraitsPage = ({ setActivePage, setShowOrderPopup }: { setActivePage: (p
                       title: 'How It Works', 
                       content: (
                         <ul className="space-y-3">
-                          <li><span className="font-bold uppercase text-[9px] tracking-widest block mb-1">Order</span> Select your commission type.</li>
-                          <li><span className="font-bold uppercase text-[9px] tracking-widest block mb-1">Upload</span> Share your favorite pet photo and any notes.</li>
+                          <li><span className="font-bold uppercase text-[9px] tracking-widest block mb-1">Inquiry</span> Share your idea and review the quote before confirming.</li>
+                          <li><span className="font-bold uppercase text-[9px] tracking-widest block mb-1">Photos</span> Attach one or more photos to your inquiry email.</li>
                           <li><span className="font-bold uppercase text-[9px] tracking-widest block mb-1">Creation</span> Yuqi hand-draws your custom illustration in her signature style.</li>
                           <li><span className="font-bold uppercase text-[9px] tracking-widest block mb-1">Delivery</span> Receive your high-resolution digital artwork, ready for printing or sharing.</li>
                         </ul>
@@ -1136,40 +1121,11 @@ const PortraitsPage = ({ setActivePage, setShowOrderPopup }: { setActivePage: (p
                     "Each soul is unique. Whether you prefer a digital keepsake or a physical window silhouette, Yuqi tailors every line to your companion's spirit."
                   </p>
                   <p className="text-center mt-4 text-[8px] uppercase tracking-[0.2em] text-[#999] font-bold">
-                    📍 HAND-FINISHED IN SEATTLE
+                    📍 SEATTLE, WASHINGTON
                   </p>
                 </div>
               </div>
 
-              {/* Material Video Overlay */}
-              <AnimatePresence>
-                {showMaterialVideo && (
-                  <motion.div 
-                    initial={{ opacity: 0, scale: 0.9 }}
-                    animate={{ opacity: 1, scale: 1 }}
-                    exit={{ opacity: 0, scale: 0.9 }}
-                    className="absolute inset-0 z-50 flex items-center justify-center p-12 bg-bg/90 backdrop-blur-md"
-                  >
-                    <div className="relative w-full max-w-md aspect-square bg-black rounded-lg overflow-hidden shadow-2xl">
-                      <button 
-                        onClick={() => setShowMaterialVideo(false)}
-                        className="absolute top-4 right-4 z-10 p-2 bg-white/20 hover:bg-white/40 rounded-full text-white transition-colors"
-                      >
-                        <X size={20} />
-                      </button>
-                      <video 
-                        controls
-                        className="w-full h-full object-cover"
-                      >
-                        <source src="https://assets.mixkit.co/videos/preview/mixkit-abstract-motion-of-liquid-gold-34444-large.mp4" type="video/mp4" />
-                      </video>
-                      <div className="absolute bottom-4 left-4 right-4 text-center">
-                        <p className="text-[10px] text-white/60 uppercase tracking-widest">Material Showcase: 3D Printed PLA</p>
-                      </div>
-                    </div>
-                  </motion.div>
-                )}
-              </AnimatePresence>
             </motion.div>
           </motion.div>
         )}
@@ -1179,19 +1135,19 @@ const PortraitsPage = ({ setActivePage, setShowOrderPopup }: { setActivePage: (p
   );
 };
 
-const WindowArtPage = ({ setActivePage }: { setActivePage: (page: string) => void }) => {
+const WindowArtPage = ({ onInquiry }: { onInquiry: () => void }) => {
   const [slide, setSlide] = React.useState(0);
   const [direction, setDirection] = React.useState(1);
 
   const slides = [
     {
       title: 'Personal, Not Generic',
-      text: "Each piece is shaped from your pet's real posture — no templates, no repeats. Just something that feels like yours.",
+      text: "A silhouette inspired by your pet’s posture, ears, or other details you love.",
       img: '/images/window art/PersonalNotGeneric.png',
     },
     {
       title: 'Made for Everyday Spaces',
-      text: 'Thin, lightweight, and easy to place — it fits naturally into your home without taking up space or attention.',
+      text: 'Made as a small decorative piece for an indoor space. Tell me where you’d like to display it so we can discuss the fit.',
       img: '/images/window art/MadeforEverydaySpaces.png',
     },
     {
@@ -1208,7 +1164,7 @@ const WindowArtPage = ({ setActivePage }: { setActivePage: (page: string) => voi
 
   const sizes = [
     { label: 'Small', size: '12cm', price: '$45', dim: 44 },
-    { label: 'Medium', size: '17cm', price: '$60', dim: 62, popular: true },
+    { label: 'Medium', size: '17cm', price: '$60', dim: 62 },
     { label: 'Large', size: '25cm', price: '$75', dim: 88 },
   ];
 
@@ -1234,7 +1190,7 @@ const WindowArtPage = ({ setActivePage }: { setActivePage: (page: string) => voi
           {/* Left: description + sizes + CTA */}
           <div className="lg:w-1/3 flex flex-col items-start gap-10">
             <p className="text-sm md:text-base leading-relaxed text-ink/60 max-w-sm">
-              A custom pet silhouette made to live quietly in your home — personal, lightweight, and easy to place anywhere. No installation, no tools. Just a small piece that feels like it belongs.
+              A physical, made-to-order 3D-printed silhouette inspired by your pet, for an indoor window or display. Share a photo of the spot if you’d like help choosing a size or placement. I’ll confirm the material, finish, display and care instructions for your piece before you order.
             </p>
 
             {/* Sizes */}
@@ -1252,30 +1208,29 @@ const WindowArtPage = ({ setActivePage }: { setActivePage: (page: string) => voi
                         color="#DB562E"
                         size={s.dim * 0.55}
                       />
-                      {s.popular && (
-                        <span className="absolute -top-4 left-0 text-[7px] font-bold uppercase tracking-widest text-accent-orange">★ Popular</span>
-                      )}
                     </div>
-                    <p className="text-[9px] font-bold uppercase tracking-wider text-ink/60">{s.label}</p>
+                    <p className="text-[9px] font-bold uppercase tracking-wider text-ink/60">{s.label} · {s.size}</p>
                     <p className="text-xs font-bold text-ink">{s.price}</p>
                   </div>
                 ))}
               </div>
             </div>
 
+            <p className="text-xs leading-relaxed text-ink/70">Sizes are approximate. Prices are in USD. I’ll confirm the finished dimensions and quote shipping or discuss Seattle pickup before you order.</p>
+
             {/* CTA */}
             <div className="flex flex-col items-start gap-3">
               <button
-                onClick={() => setActivePage('COMMISSION')}
+                onClick={onInquiry}
                 className="flex px-10 py-5 bg-ink text-bg uppercase text-[10px] font-bold tracking-[0.4em] hover:bg-accent-orange transition-all rounded-full items-center gap-3 w-fit"
               >
-                Start Your Order <ArrowRight size={14} />
+                Request a Window Art Quote <ArrowRight size={14} />
               </button>
               <span className="text-[10px] font-bold tracking-[0.2em] text-[#DB562E] uppercase pl-10">
                 From $45
               </span>
               <span className="text-[9px] text-ink/30 uppercase tracking-widest pl-10">
-                Hand-finished in Seattle · ~1 week
+                Lead time confirmed in your quote
               </span>
             </div>
           </div>
@@ -1356,18 +1311,18 @@ const CommissionPage = ({ setShowOrderPopup }: { setShowOrderPopup: (show: boole
   const steps = [
     { 
       num: '01', 
-      title: 'PHOTOS', 
-      content: 'Share your favorite pet photo and any notes. Eye-level photos in natural light are best.' 
+      title: 'TELL ME WHAT YOU HAVE IN MIND',
+      content: 'Choose a digital pet portrait or 3D-printed window art. Tell me what you have in mind, and attach pet photos when you send your email.'
     },
     { 
       num: '02', 
-      title: 'TYPE', 
-      content: 'Choose your artwork: Digital Portrait (1 pet $80 / 2 pets $120 / 3 pets $160) or 3D Window Art (from $45).' 
+      title: 'REVIEW YOUR QUOTE',
+      content: 'I’ll confirm the artwork, price, estimated turnaround and delivery. For digital portraits, physical prints are quoted separately.'
     },
     { 
       num: '03', 
-      title: 'DETAILS', 
-      content: 'Specify your preferred size and any custom color requests.' 
+      title: 'CONFIRM & PAY',
+      content: 'After you confirm the order, I’ll email a separate invoice through a payment provider. This website doesn’t collect payment.'
     }
   ];
 
@@ -1383,15 +1338,15 @@ const CommissionPage = ({ setShowOrderPopup }: { setShowOrderPopup: (show: boole
           {/* Left Side: Intro & Action */}
           <div className="lg:w-1/3 flex flex-col items-start">
             <p className="text-sm md:text-base leading-relaxed text-ink/60 mb-12 max-w-sm text-left">
-              Yuqi creates custom artwork based on a photo of your pet. Digital portraits are delivered as high-resolution artwork files, and window art is made as a bespoke physical silhouette.
+              Choose a hand-drawn digital portrait or a physical 3D-printed silhouette. Start with an inquiry. You’re not placing an order or paying today.
             </p>
             
-            <div className="hidden lg:flex flex-col items-start gap-3">
+            <div className="flex flex-col items-start gap-3">
               <button
                 onClick={() => setShowOrderPopup(true)}
                 className="flex px-10 py-5 bg-ink text-bg uppercase text-[10px] font-bold tracking-[0.4em] hover:bg-accent-orange transition-all rounded-full items-center gap-3 w-fit"
               >
-                START YOUR ORDER <ArrowRight size={14} />
+                REQUEST A QUOTE <ArrowRight size={14} />
               </button>
               <span className="text-[10px] font-bold tracking-[0.2em] text-[#DB562E] uppercase pl-10">
                 PORTRAITS FROM $80 · WINDOW ART FROM $45
@@ -1420,17 +1375,7 @@ const CommissionPage = ({ setShowOrderPopup }: { setShowOrderPopup: (show: boole
               </div>
             </div>
 
-            <div className="lg:hidden flex flex-col items-start gap-3 pt-8">
-              <button
-                onClick={() => setShowOrderPopup(true)}
-                className="px-10 py-5 bg-ink text-bg uppercase text-[10px] font-bold tracking-[0.4em] hover:bg-accent-orange transition-all rounded-full"
-              >
-                START YOUR ORDER →
-              </button>
-              <span className="text-[10px] font-bold tracking-[0.2em] text-[#DB562E] uppercase pl-10">
-                PORTRAITS FROM $80 · WINDOW ART FROM $45
-              </span>
-            </div>
+
           </div>
         </div>
       </div>
@@ -1438,26 +1383,26 @@ const CommissionPage = ({ setShowOrderPopup }: { setShowOrderPopup: (show: boole
   );
 };
 
-const BusinessPage = () => {
+const BusinessPage = ({ onInquiry }: { onInquiry: () => void }) => {
   const tabs = [
     { 
       num: '01',
       id: 'Consultation', 
       label: 'CONSULTATION', 
       title: 'CONSULTATION.', 
-      content: 'The Studio discusses your commercial space, brand identity, and visual goals to ensure the artwork aligns with your business environment.', 
+      content: 'Tell me about your business, the space or use you have in mind, and your rough quantity and timing. I’ll reply to discuss what might work.',
       color: '#DB562E',
-      timeline: '1-2 Days',
-      deliverables: 'Conceptual Proposal & Site Quote'
+      timeline: 'Discussed with your quote',
+      deliverables: 'Project scope and quote'
     },
     { 
       num: '02',
       id: 'Execution', 
       label: 'CREATION', 
       title: 'CREATION.', 
-      content: 'Using high-precision 3D printing and hand-drawn digital art, the Studio transforms approved concepts into physical pieces with our signature 5mm poetic shadows.', 
+      content: 'We’ll agree on the design, format, and quantity before production. Depending on the project, the artwork may be digital illustration or a physical 3D-printed piece.',
       color: '#8DB7D2',
-      timeline: '3-5 Days',
+      timeline: 'Confirmed before production',
       deliverables: 'Custom Digital Illustration & 3D Printed Pieces'
     },
     { 
@@ -1466,9 +1411,9 @@ const BusinessPage = () => {
       label: 'DELIVERY', 
       title: 'DELIVERY.', 
       color: '#3C6CA2', 
-      content: "Finished pieces are hand-checked and delivered with a simple 'Peel & Stick' system, allowing for instant, tool-free application on windows or mirrors.",
+      content: "We’ll confirm delivery and any placement or care instructions for your artwork. After you confirm the order, I’ll send a separate invoice through a payment provider.",
       timeline: 'Varies by Project',
-      deliverables: 'Ready-to-apply Art & Application Guide'
+      deliverables: 'Delivery and display details'
     }
   ];
 
@@ -1484,22 +1429,16 @@ const BusinessPage = () => {
           {/* Left Side: Intro & Action */}
           <div className="lg:w-1/3">
             <p className="text-sm md:text-base leading-relaxed text-ink/60 mb-12 max-w-sm">
-              The Studio creates custom decorative artwork and window displays for pet-friendly businesses, including pet stores, grooming salons, veterinary clinics, and cafés.
+              I make custom art for pet-friendly spaces, including grooming salons, pet shops, clinics and cafés. If you’re considering an in-store display, a small batch for your shop, or a referral partnership, tell me what you have in mind. Availability and terms are discussed case by case.
             </p>
             
-            <motion.a
-              href={buildEmailUrl(
-                "Business Inquiry - Yuqi's Art",
-                "Hi Yuqi,\n\nI am interested in collaborating with you for a business project.\n\n[Please describe your project here]"
-              )}
-              target="_blank"
-              rel="noopener noreferrer"
+            <motion.button type="button" onClick={onInquiry}
               whileHover={{ scale: 1.02 }}
               whileTap={{ scale: 0.98 }}
-              className="hidden lg:inline-block px-10 py-5 bg-ink text-bg uppercase text-[10px] font-bold tracking-[0.4em] hover:bg-accent-orange transition-all rounded-full"
+              className="inline-block px-10 py-5 bg-ink text-bg uppercase text-[10px] font-bold tracking-[0.4em] hover:bg-accent-orange transition-all rounded-full"
             >
-              INQUIRE FOR COLLABORATION →
-            </motion.a>
+                Start a business inquiry →
+              </motion.button>
           </div>
 
           {/* Right Side: Process */}
@@ -1534,19 +1473,7 @@ const BusinessPage = () => {
               </div>
             </div>
 
-            <div className="lg:hidden flex justify-start pt-8">
-              <motion.a
-                href={buildEmailUrl(
-                  "Business Inquiry - Yuqi's Art",
-                  "Hi Yuqi,\n\nI am interested in collaborating with you for a business project.\n\n[Please describe your project here]"
-                )}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="px-10 py-5 bg-ink text-bg uppercase text-[10px] font-bold tracking-[0.4em] hover:bg-accent-orange transition-all rounded-full"
-              >
-                INQUIRE FOR COLLABORATION →
-              </motion.a>
-            </div>
+
           </div>
         </div>
       </div>
@@ -1587,14 +1514,14 @@ const AboutPage = () => (
             </section>
 
             <div className="pt-8 md:pt-12 border-t border-ink/10">
-              <h3 className="text-[10px] md:text-[12px] uppercase tracking-[0.3em] font-bold mb-4 md:mb-6 text-ink/60">Studio Credentials</h3>
+              <h3 className="text-[10px] md:text-[12px] uppercase tracking-[0.3em] font-bold mb-4 md:mb-6 text-ink/60">Studio Focus</h3>
               <div className="flex flex-wrap gap-x-4 md:gap-x-8 gap-y-3 md:gap-y-4 text-[10px] md:text-[11px] font-bold uppercase tracking-[0.2em] text-[#333]">
                 <span className="flex items-center gap-2">BESPOKE DESIGN</span>
                 <span className="text-ink/10">•</span>
-                <span className="flex items-center gap-2">SEATTLE CRAFTED</span>
+                <span className="flex items-center gap-2">SEATTLE STUDIO</span>
                 <span className="text-ink/10">•</span>
                 <span className="text-ink/10">•</span>
-                <span className="flex items-center gap-2">DIGITAL PRECISION</span>
+                <span className="flex items-center gap-2">DIGITAL ILLUSTRATION & 3D PRINTING</span>
               </div>
             </div>
 
@@ -1630,19 +1557,8 @@ export default function App() {
   ));
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [activeOverlay, setActiveOverlay] = useState<string | null>(null);
-  const [showOrderPopup, setShowOrderPopup] = useState(false);
-  const [orderProductType, setOrderProductType] = useState<'DIGITAL PORTRAIT' | 'WINDOW ART'>('DIGITAL PORTRAIT');
-  const [orderPetPackage, setOrderPetPackage] = useState<'1 Pet' | '2 Pets' | '3 Pets' | null>(null);
-  const [orderPortraitStyle, setOrderPortraitStyle] = useState<'AUTHENTIC' | 'ARTISTIC' | null>(null);
-  const [orderWindowColor, setOrderWindowColor] = useState<string | null>(null);
-  const [orderWindowSize, setOrderWindowSize] = useState<string | null>(null);
-  const [isCustomColor, setIsCustomColor] = useState(false);
-  const [customColorText, setCustomColorText] = useState('');
-  const [hasUploadedPhoto, setHasUploadedPhoto] = useState(false);
-  const [uploadedFileName, setUploadedFileName] = useState('');
-  const [customerEmail, setCustomerEmail] = useState('');
-  const [orderSubmitted, setOrderSubmitted] = useState(false);
-  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [inquiry, setInquiry] = useState<InquiryKind | null>(null);
+  const openPortraitInquiry = () => setInquiry('portrait');
   const setActivePage = (page: string) => {
     setActivePageState(page);
     const path = PAGE_PATHS[page] || '/';
@@ -1656,7 +1572,7 @@ export default function App() {
       setActivePageState(getPageFromPath(window.location.pathname));
       setIsMobileMenuOpen(false);
       setActiveOverlay(null);
-      setShowOrderPopup(false);
+      setInquiry(null);
     };
 
     window.addEventListener('popstate', handlePopState);
@@ -1668,13 +1584,13 @@ export default function App() {
       case 'HOME':
         return <ShapesCanvas setActivePage={setActivePage} />;
       case 'PORTRAITS':
-        return <PortraitsPage setActivePage={setActivePage} setShowOrderPopup={setShowOrderPopup} />;
+        return <PortraitsPage setActivePage={setActivePage} setShowOrderPopup={openPortraitInquiry} />;
       case 'WINDOW ART':
-        return <WindowArtPage setActivePage={setActivePage} />;
+        return <WindowArtPage onInquiry={() => setInquiry('window-art')} />;
       case 'COMMISSION':
-        return <CommissionPage setShowOrderPopup={setShowOrderPopup} />;
+        return <CommissionPage setShowOrderPopup={openPortraitInquiry} />;
       case 'FOR BUSINESS':
-        return <BusinessPage />;
+        return <BusinessPage onInquiry={() => setInquiry('business')} />;
       case 'ABOUT':
         return <AboutPage />;
       default:
@@ -1719,7 +1635,7 @@ export default function App() {
               initial={{ opacity: 0, y: 20, scale: 0.95 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: 20, scale: 0.95 }}
-              className="fixed bottom-10 md:bottom-24 left-4 right-4 md:left-[300px] md:right-auto z-[100] md:w-[450px] bg-[#F2EEE6]/98 md:bg-white/80 backdrop-blur-xl border border-white/20 shadow-2xl rounded-2xl p-6 md:p-8 pointer-events-auto"
+              className="fixed bottom-10 md:bottom-24 left-4 right-4 md:left-[300px] md:right-auto z-[100] md:w-[450px] max-h-[78dvh] overflow-y-auto bg-[#F2EEE6]/98 md:bg-white/80 backdrop-blur-xl border border-white/20 shadow-2xl rounded-2xl p-6 md:p-8 pointer-events-auto"
             >
               <button 
                 onClick={() => setActiveOverlay(null)}
@@ -1752,13 +1668,13 @@ export default function App() {
                   <div className="space-y-2">
                     <h4 className="text-[9px] font-bold uppercase tracking-[0.2em] text-ink/40">Local Pickup</h4>
                     <p className="text-[10px] leading-relaxed text-ink/70">
-                      Free local pickup is available for all physical orders. Once your Window Art is ready, we will coordinate a convenient time for you to collect it from our studio.
+                      Ask about Seattle pickup when you inquire. I’ll confirm pickup details before you order.
                     </p>
                   </div>
                   <div className="space-y-2">
-                    <h4 className="text-[9px] font-bold uppercase tracking-[0.2em] text-ink/40">Global Shipping</h4>
+                    <h4 className="text-[9px] font-bold uppercase tracking-[0.2em] text-ink/40">Shipping & Digital Delivery</h4>
                     <p className="text-[10px] leading-relaxed text-ink/70">
-                      Not in Seattle? No problem. We offer worldwide shipping for all Window Art pieces and instant digital delivery for Portraits.
+                      Portraits are delivered digitally. For physical pieces, share your destination so I can confirm availability, cost and timing.
                     </p>
                   </div>
                 </div>
@@ -1785,23 +1701,23 @@ export default function App() {
                     },
                     { 
                       q: "What is the expected turnaround time?", 
-                      a: <>Digital portraits are typically delivered within <span className="font-bold">5-7 business days</span>. Window Art creation and production are usually completed within <span className="font-bold">1</span> week.</> 
+                      a: <>I’ll confirm the estimated turnaround with your quote. If you need it for a gift or an event, include your date in the inquiry.</>
                     },
                     { 
-                      q: "Do you offer international shipping?", 
-                      a: <>Yes. While local pickup in Seattle is preferred for <span className="font-bold">Window Art</span>, we provide global shipping for all physical commissions.</> 
+                      q: "Can you ship a physical piece?",
+                      a: <>Send your city and postal code. I’ll confirm available shipping or pickup options and include any cost in the quote.</>
                     },
                     { 
                       q: "Can I request a custom color or size?", 
-                      a: <>Yes. <span className="font-bold">Window Art</span> is available in multiple sizes and custom spray-paint finishes can be requested to match your interior perfectly.</> 
+                      a: <>Tell me the approximate dimensions or color you have in mind. I’ll confirm what’s possible before you commit.</>
                     },
                     { 
                       q: "How do I install Window Art?", 
-                      a: <>No installation needed. It's designed to be easily placed and removed without leaving any marks, making it both simple and stylish.</> 
+                      a: <>Tell me about the surface and where you’d like to display the piece. I’ll confirm a suitable placement and provide care instructions for your piece.</>
                     },
                     { 
-                      q: "Do you offer custom sizes?", 
-                      a: <>Yes! We can accommodate custom dimensions for both portraits and window art. Please <button type="button" onClick={() => openEmailDraft("Inquiry: Custom Size Project")} className="bg-transparent border-0 p-0 text-accent-orange underline underline-offset-2 cursor-pointer">email us</button> for a bespoke quote.</> 
+                      q: "How do I pay?",
+                      a: <>You’ll receive a separate invoice from a payment provider after you confirm the order and total. You won’t enter payment information on this site.</>
                     }
                   ].map((faq, i) => (
                     <div key={i} className="space-y-1.5">
@@ -1824,7 +1740,7 @@ export default function App() {
                 <div className="space-y-1">
                   <h2 className="text-[10px] font-bold uppercase tracking-[0.2em] text-ink/40">Technology</h2>
                   <p className="text-[10px] leading-relaxed text-ink/70">
-                    Crafted with digital precision and hand-finished in the Pacific Northwest.
+                    Illustration and 3D-printed art from an independent Seattle studio.
                   </p>
                 </div>
                 <div className="space-y-1 pt-2">
@@ -1848,7 +1764,6 @@ export default function App() {
           isOpen={isMobileMenuOpen} 
           setIsOpen={setIsMobileMenuOpen}
           setActiveOverlay={setActiveOverlay}
-          setShowOrderPopup={setShowOrderPopup}
         />
       </aside>
 
@@ -1865,400 +1780,7 @@ export default function App() {
         </motion.div>
       </main>
 
-      {/* Order Popup */}
-      <AnimatePresence>
-        {showOrderPopup && (
-          <motion.div 
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="fixed inset-0 z-[200] flex items-center justify-center p-4 bg-ink/60 backdrop-blur-md"
-            onClick={() => {
-              setShowOrderPopup(false);
-              setOrderProductType('DIGITAL PORTRAIT');
-              setOrderPetPackage(null);
-              setOrderPortraitStyle(null);
-              setOrderWindowColor(null);
-              setOrderWindowSize(null);
-              setIsCustomColor(false);
-              setCustomColorText('');
-              setHasUploadedPhoto(false);
-              setUploadedFileName('');
-              setCustomerEmail('');
-              setOrderSubmitted(false);
-            }}
-          >
-              <motion.div 
-                initial={{ scale: 0.9, y: 20 }}
-                animate={{ scale: 1, y: 0 }}
-                exit={{ scale: 0.9, y: 20 }}
-                className="bg-[#F2EEE6] w-full max-w-2xl p-8 md:p-12 rounded-2xl shadow-2xl border border-ink/5 relative overflow-y-auto max-h-[90vh] custom-scrollbar"
-                onClick={(e) => e.stopPropagation()}
-              >
-              <button 
-                onClick={() => {
-                  setShowOrderPopup(false);
-                  setOrderProductType('DIGITAL PORTRAIT');
-                  setOrderPetPackage(null);
-                  setOrderPortraitStyle(null);
-                  setOrderWindowColor(null);
-                  setOrderWindowSize(null);
-                  setIsCustomColor(false);
-                  setCustomColorText('');
-                  setHasUploadedPhoto(false);
-                  setUploadedFileName('');
-                  setCustomerEmail('');
-                  setOrderSubmitted(false);
-                  setShowOrderPopup(false);
-                }}
-                className="absolute top-4 right-4 md:top-6 md:right-6 p-4 md:p-2 hover:bg-ink/5 rounded-full transition-colors z-50"
-              >
-                <X size={24} className="md:w-5 md:h-5" />
-              </button>
-
-              {orderSubmitted ? (
-                <motion.div
-                  initial={{ opacity: 0, y: 16 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  className="flex flex-col items-center justify-center text-center py-16 px-4 gap-8"
-                >
-                  <AnimalFace type="SMILE" color="#DB562E" size={72} />
-                  <div className="space-y-4">
-                    <p className="text-[10px] uppercase tracking-[0.4em] font-bold text-accent-orange">EMAIL DRAFT OPENED</p>
-                    <h3 className="text-3xl md:text-4xl font-bold uppercase tracking-tighter leading-tight">
-                      Please send it<br />in Gmail.
-                    </h3>
-                    <p className="text-sm text-ink/50 leading-relaxed max-w-sm mx-auto">
-                      Please click Send in Gmail. Your email address is included in the draft so Yuqi can reply after receiving it.
-                    </p>
-                  </div>
-                  <button
-                    onClick={() => { setOrderSubmitted(false); setShowOrderPopup(false); }}
-                    className="mt-4 px-10 py-4 border-[2px] border-ink text-ink text-[10px] font-bold uppercase tracking-[0.3em] hover:bg-ink hover:text-bg transition-all rounded-[2px]"
-                  >
-                    Close
-                  </button>
-                </motion.div>
-              ) : (
-              <>
-              <div className="mb-10 flex justify-between items-start">
-                <div>
-                  <h3 className="text-2xl md:text-3xl font-bold uppercase tracking-tighter mb-2">Order Your Custom Artwork</h3>
-                  <p className="text-[10px] md:text-[11px] uppercase tracking-widest text-ink/40">Hand-drawn in Seattle. Shipped Worldwide.</p>
-                </div>
-                <motion.div
-                  whileHover={{ scale: 1.1, color: '#DB562E' }}
-                  animate={{ 
-                    y: [0, -5, 0],
-                    rotate: [0, -2, 2, 0]
-                  }}
-                  transition={{ 
-                    duration: 4, 
-                    repeat: Infinity,
-                    ease: "easeInOut"
-                  }}
-                  className="block cursor-pointer transition-colors duration-300"
-                >
-                  <AnimalFace type="DOG" color="currentColor" size={48} className="text-ink hover:text-accent-orange" />
-                </motion.div>
-              </div>
-              
-              <form className="space-y-10" onSubmit={(e) => { 
-                e.preventDefault(); 
-                const isValid = customerEmail && (orderProductType === 'DIGITAL PORTRAIT'
-                  ? (orderPetPackage && orderPortraitStyle && hasUploadedPhoto)
-                  : ((orderWindowColor || (isCustomColor && customColorText)) && orderWindowSize && hasUploadedPhoto));
-                
-                if (!isValid) return;
-
-                setOrderSubmitted(true);
-                setOrderProductType('DIGITAL PORTRAIT');
-                setOrderPetPackage(null);
-                setOrderPortraitStyle(null);
-                setOrderWindowColor(null);
-                setOrderWindowSize(null);
-                setIsCustomColor(false);
-                setCustomColorText('');
-                setHasUploadedPhoto(false);
-                setUploadedFileName('');
-                setCustomerEmail('');
-
-                const productLabel = orderProductType === 'DIGITAL PORTRAIT'
-                  ? `Digital Portrait — ${orderPetPackage}, ${orderPortraitStyle} style`
-                  : `Window Art — ${orderWindowSize}, ${orderWindowColor || customColorText} color`;
-                openEmailDraft(
-                  `Commission Request: ${orderProductType}`,
-                  `Hi Yuqi,\n\nI'd like to commission a ${productLabel}.\n\nMy email: ${customerEmail}\n\nI will attach my pet photo(s) to this email before sending.\n\nLooking forward to hearing from you!`
-                );
-              }}>
-                <div className="space-y-8">
-                  <div className="space-y-4">
-                    <label className="block text-[10px] uppercase tracking-widest font-bold text-ink/60">1. Product Type</label>
-                    <div className="flex flex-wrap gap-6">
-                      {[
-                        { id: 'DIGITAL PORTRAIT', label: 'DIGITAL PORTRAIT (FROM $80)' },
-                        { id: 'WINDOW ART', label: 'BESPOKE WINDOW ART (FROM $45)' }
-                      ].map(item => (
-                        <label key={item.id} className="flex items-center gap-3 cursor-pointer group">
-                          <input 
-                            type="radio" 
-                            name="productType" 
-                            className="sr-only peer" 
-                            checked={orderProductType === item.id}
-                            onChange={() => {
-                              setOrderProductType(item.id as any);
-                              setOrderPetPackage(null);
-                              setOrderPortraitStyle(null);
-                            }}
-                          />
-                          <div className="w-4 h-4 rounded-full border border-ink/20 peer-checked:bg-accent-orange peer-checked:border-accent-orange transition-all" />
-                          <span className="text-xs uppercase tracking-wider font-medium group-hover:text-accent-orange transition-colors">{item.label}</span>
-                        </label>
-                      ))}
-                    </div>
-                  </div>
-
-                  {orderProductType === 'DIGITAL PORTRAIT' ? (
-                    <div className="space-y-6">
-                      <label className="block text-[10px] uppercase tracking-widest font-bold text-ink/60">2. Select Package</label>
-                      <div className="grid grid-cols-3 gap-3">
-                        {[
-                          { pets: '1 Pet', price: '$80' },
-                          { pets: '2 Pets', price: '$120' },
-                          { pets: '3 Pets', price: '$160' },
-                        ].map((pkg) => (
-                          <button
-                            key={pkg.pets}
-                            type="button"
-                            onClick={() => setOrderPetPackage(pkg.pets as '1 Pet' | '2 Pets' | '3 Pets')}
-                            className={`text-left rounded-lg px-4 py-3 border transition-all ${
-                              orderPetPackage === pkg.pets
-                                ? 'bg-ink text-bg border-ink shadow-md scale-[1.02]'
-                                : 'bg-white/50 text-ink border-ink/10 hover:border-accent-orange hover:bg-white'
-                            }`}
-                          >
-                            <p className={`text-[9px] uppercase tracking-widest font-bold ${orderPetPackage === pkg.pets ? 'text-bg/70' : 'text-ink/50'}`}>{pkg.pets}</p>
-                            <p className={`text-sm font-bold mt-1 ${orderPetPackage === pkg.pets ? 'text-bg' : 'text-ink'}`}>{pkg.price}</p>
-                          </button>
-                        ))}
-                      </div>
-                      <p className="text-[9px] text-ink/40 leading-relaxed -mt-2">
-                        Every portrait includes high-resolution digital artwork, a print-ready PNG or JPG upon request, personal use, and two minor revisions.
-                      </p>
-                      
-                      <label className="block text-[10px] uppercase tracking-widest font-bold text-ink/60">3. Select Style</label>
-                      <div className="grid grid-cols-2 gap-4">
-                        <button
-                          type="button"
-                          onClick={() => setOrderPortraitStyle('AUTHENTIC')}
-                          className={`text-left group/card flex flex-col rounded-xl p-2 transition-all ${
-                            orderPortraitStyle === 'AUTHENTIC' ? 'bg-white shadow-md' : 'bg-transparent hover:bg-white/60'
-                          }`}
-                        >
-                          <div className={`w-full aspect-square bg-ink/5 rounded-lg overflow-hidden border-2 transition-all relative ${orderPortraitStyle === 'AUTHENTIC' ? 'border-ink shadow-lg scale-[1.02]' : 'border-transparent'}`}>
-                            <img src="/images/clean/compare-01-b.png" alt="Authentic art" className="absolute inset-0 w-full h-full object-cover transition-opacity duration-300 group-hover/card:opacity-0" />
-                            <img src="/images/clean/compare-01-a.png" alt="Authentic original" className="absolute inset-0 w-full h-full object-cover transition-opacity duration-300 opacity-0 group-hover/card:opacity-100" />
-                            {orderPortraitStyle === 'AUTHENTIC' && (
-                              <span className="absolute top-3 right-3 bg-ink text-bg text-[8px] uppercase tracking-widest font-bold px-3 py-1 rounded-full">Selected</span>
-                            )}
-                          </div>
-                          <span className="text-[10px] text-ink uppercase tracking-widest font-bold mt-3 block">Authentic</span>
-                          <span className="text-[9px] text-ink/40 uppercase tracking-wider mt-2 block">Natural Colors From Your Photo</span>
-                        </button>
-
-                        <button
-                          type="button"
-                          onClick={() => setOrderPortraitStyle('ARTISTIC')}
-                          className={`text-left group/card flex flex-col rounded-xl p-2 transition-all ${
-                            orderPortraitStyle === 'ARTISTIC' ? 'bg-white shadow-md' : 'bg-transparent hover:bg-white/60'
-                          }`}
-                        >
-                          <div className={`w-full aspect-square bg-ink/5 rounded-lg overflow-hidden border-2 transition-all relative ${orderPortraitStyle === 'ARTISTIC' ? 'border-ink shadow-lg scale-[1.02]' : 'border-transparent'}`}>
-                            <img src="/images/clean/compare-06-b.jpg" alt="Artistic art" className="absolute inset-0 w-full h-full object-cover transition-opacity duration-300 group-hover/card:opacity-0" />
-                            <img src="/images/clean/compare-06-a.png" alt="Artistic original" className="absolute inset-0 w-full h-full object-cover transition-opacity duration-300 opacity-0 group-hover/card:opacity-100" />
-                            {orderPortraitStyle === 'ARTISTIC' && (
-                              <span className="absolute top-3 right-3 bg-ink text-bg text-[8px] uppercase tracking-widest font-bold px-3 py-1 rounded-full">Selected</span>
-                            )}
-                          </div>
-                          <span className="text-[10px] text-ink uppercase tracking-widest font-bold mt-3 block">Artistic</span>
-                          <span className="text-[9px] text-ink/40 uppercase tracking-wider mt-2 block">Yuqi Signature Series: Limited Palette Edition</span>
-                        </button>
-                      </div>
-                    </div>
-                  ) : (
-                    <div className="space-y-6">
-                      <label className="block text-[10px] uppercase tracking-widest font-bold text-ink/60">2. Window Art Options</label>
-                      <p className="text-[9px] text-ink/40 leading-relaxed -mt-2">Shape is auto-generated from your pet's pose — no rigid frames, every silhouette is unique.</p>
-                      
-                      <div className="w-full aspect-video bg-ink/5 rounded-lg overflow-hidden">
-                        <video
-                          src="/images/window art/材质的细节动图.MOV"
-                          autoPlay
-                          loop
-                          muted
-                          playsInline
-                          className="w-full h-full object-cover"
-                        />
-                      </div>
-
-                      <div className="space-y-4">
-                        <div className="grid grid-cols-2 gap-3">
-                          {[
-                            { name: 'Red', src: '/images/clean/window-red.jpg' },
-                            { name: 'Blue', src: '/images/clean/window-blue.jpg' },
-                            { name: 'Dark Green', src: '/images/clean/window-darkgreen.jpg' },
-                            { name: 'Lime Green', src: '/images/clean/window-limegreen.jpg' },
-                          ].map(color => (
-                            <button
-                              key={color.name}
-                              type="button"
-                              onClick={() => {
-                                setOrderWindowColor(color.name);
-                                setIsCustomColor(false);
-                              }}
-                              className={`aspect-square rounded-lg overflow-hidden border-2 transition-all ${orderWindowColor === color.name && !isCustomColor ? 'border-ink shadow-md scale-[1.02]' : 'border-transparent'}`}
-                            >
-                              <img src={color.src} alt={color.name} className="w-full h-full object-cover" />
-                            </button>
-                          ))}
-                          
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setIsCustomColor(true);
-                              setOrderWindowColor(null);
-                            }}
-                            className={`text-[10px] uppercase tracking-widest font-bold transition-colors ${isCustomColor ? 'text-accent-orange underline underline-offset-4' : 'text-ink/40 hover:text-ink'}`}
-                          >
-                            Need a specific color? <span className="underline">[Request a custom palette]</span>
-                          </button>
-                        </div>
-
-                        <AnimatePresence>
-                          {isCustomColor && (
-                            <motion.div
-                              initial={{ opacity: 0, height: 0 }}
-                              animate={{ opacity: 1, height: 'auto' }}
-                              exit={{ opacity: 0, height: 0 }}
-                              className="overflow-hidden"
-                            >
-                              <input 
-                                type="text"
-                                value={customColorText}
-                                onChange={(e) => setCustomColorText(e.target.value)}
-                                placeholder="Specify your color preference here..."
-                                className="w-full bg-white border border-ink/10 rounded-lg px-4 py-3 text-[11px] focus:outline-none focus:border-accent-orange transition-all"
-                              />
-                            </motion.div>
-                          )}
-                        </AnimatePresence>
-
-                        <div className="space-y-4 pt-6 border-t border-ink/5">
-                          <label className="block text-[10px] uppercase tracking-widest font-bold text-ink/60">Select Size</label>
-                          <div className="grid grid-cols-2 gap-3">
-                            {[
-                              { id: '12CM', label: 'Small · 12cm · $45' },
-                              { id: '17CM', label: 'Medium · 17cm · $60  ★ Popular' },
-                              { id: '25CM', label: 'Large · 25cm · $75' },
-                            ].map(size => (
-                              <button
-                                key={size.id}
-                                type="button"
-                                onClick={() => setOrderWindowSize(size.id)}
-                                className={`py-3 px-4 rounded-lg border text-[10px] font-bold uppercase tracking-widest transition-all ${
-                                  orderWindowSize === size.id 
-                                    ? 'bg-ink text-bg border-ink shadow-md' 
-                                    : 'bg-white text-ink/60 border-ink/10 hover:border-accent-orange'
-                                }`}
-                              >
-                                {size.label}
-                              </button>
-                            ))}
-                          </div>
-                          <p className="text-[9px] uppercase tracking-widest text-ink/40 mt-2">
-                            Need a specific size? <button type="button" onClick={() => openEmailDraft("Inquiry: Custom Size Project")} className="bg-transparent border-0 p-0 text-accent-orange underline underline-offset-2 cursor-pointer">Email Yuqi</button> to discuss your project.
-                          </p>
-                        </div>
-                      </div>
-                    </div>
-                  )}
-
-                  <div className="space-y-4">
-                    <label className="block text-[10px] uppercase tracking-widest font-bold text-ink/60">{orderProductType === 'DIGITAL PORTRAIT' ? '4. Upload Photo' : '3. Upload Photo'}</label>
-                    <input
-                      ref={fileInputRef}
-                      type="file"
-                      accept="image/jpeg,image/png,image/webp"
-                      className="sr-only"
-                      onChange={(e) => {
-                        const file = e.target.files?.[0];
-                        if (file) {
-                          setUploadedFileName(file.name);
-                          setHasUploadedPhoto(true);
-                        }
-                      }}
-                    />
-                    <div
-                      onClick={() => fileInputRef.current?.click()}
-                      className={`border-2 border-dashed rounded-xl p-10 text-center transition-all cursor-pointer group ${
-                        hasUploadedPhoto
-                          ? 'bg-accent-orange/5 border-accent-orange/30'
-                          : 'bg-ink/5 border-ink/10 hover:border-accent-orange'
-                      }`}
-                    >
-                      <Send size={24} className={`mx-auto mb-4 transition-colors ${hasUploadedPhoto ? 'text-accent-orange' : 'text-ink/20 group-hover:text-accent-orange'}`} />
-                      <p className={`text-[10px] uppercase tracking-widest font-bold transition-colors ${hasUploadedPhoto ? 'text-accent-orange' : 'text-ink/40 group-hover:text-ink'}`}>
-                        {hasUploadedPhoto ? uploadedFileName : 'Drop photo here or Click to Browse'}
-                      </p>
-                      <p className="text-[8px] uppercase tracking-widest text-ink/20 mt-2">JPG, PNG up to 10MB</p>
-                    </div>
-                  </div>
-
-                  <div className="space-y-4">
-                    <label className="block text-[10px] uppercase tracking-widest font-bold text-ink/60">{orderProductType === 'DIGITAL PORTRAIT' ? '5. Your Email' : '4. Your Email'}</label>
-                    <input
-                      type="email"
-                      value={customerEmail}
-                      onChange={(e) => setCustomerEmail(e.target.value)}
-                      placeholder="your@email.com"
-                      className="w-full bg-ink/5 border border-ink/10 rounded-lg px-4 py-3 text-sm text-ink placeholder:text-ink/30 focus:outline-none focus:border-accent-orange transition-colors"
-                    />
-                    <p className="text-[8px] uppercase tracking-widest text-ink/30">This email will be included in the Gmail draft so Yuqi can reply.</p>
-                  </div>
-                </div>
-
-                <div className="pt-4 border-t border-ink/5">
-                  <p className="text-[10px] uppercase tracking-widest text-ink/40 mb-6 text-center italic">
-                    Portraits: 1 pet $80, 2 pets $120, 3 pets $160. Window Art from $45. Submit opens a Gmail draft to Yuqi.
-                  </p>
-                  <button
-                    type="submit"
-                    disabled={!customerEmail || (
-                      orderProductType === 'DIGITAL PORTRAIT'
-                        ? (!orderPetPackage || !orderPortraitStyle || !hasUploadedPhoto)
-                        : (!hasUploadedPhoto || (!orderWindowColor && (!isCustomColor || !customColorText)) || !orderWindowSize)
-                    )}
-                    className={`w-full py-5 uppercase text-[11px] font-bold tracking-[0.3em] rounded-full transition-all shadow-xl ${
-                      customerEmail && (orderProductType === 'DIGITAL PORTRAIT' ? (orderPetPackage && orderPortraitStyle && hasUploadedPhoto) : (hasUploadedPhoto && (orderWindowColor || (isCustomColor && customColorText)) && orderWindowSize))
-                        ? 'bg-ink text-bg hover:bg-accent-orange'
-                        : 'bg-ink/20 text-ink/40 cursor-not-allowed'
-                    }`}
-                  >
-                    Open Gmail Draft
-                  </button>
-                  {!(customerEmail && (orderProductType === 'DIGITAL PORTRAIT' ? (orderPetPackage && orderPortraitStyle && hasUploadedPhoto) : (hasUploadedPhoto && (orderWindowColor || (isCustomColor && customColorText))))) && (
-                    <p className="text-[8px] uppercase tracking-widest text-center text-accent-orange/60 font-bold mt-4">
-                      Please complete all steps to continue
-                    </p>
-                  )}
-                </div>
-              </form>
-              </>
-              )}
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+      {inquiry && <InquiryDialog kind={inquiry} onClose={() => setInquiry(null)} />}
     </div>
   );
 }
