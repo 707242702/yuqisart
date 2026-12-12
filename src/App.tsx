@@ -1322,7 +1322,7 @@ const WindowArtPage = ({ onInquiry }: { onInquiry: () => void }) => {
   );
 };
 
-const CommissionPage = ({ setShowOrderPopup }: { setShowOrderPopup: (show: boolean) => void }) => {
+const CommissionPage = ({ setShowOrderPopup, onCustomInquiry }: { setShowOrderPopup: (show: boolean) => void; onCustomInquiry: () => void }) => {
   const steps = [
     { 
       num: '01', 
@@ -1373,9 +1373,9 @@ const CommissionPage = ({ setShowOrderPopup }: { setShowOrderPopup: (show: boole
               <p className="mt-3 text-sm leading-relaxed text-ink/70">
                 From fruit and vegetables to curious little creatures, I take on custom illustration projects for individuals and businesses. Pricing depends on the project and how the artwork will be used.
               </p>
-              <a href={buildMailto("Inquiry: Custom illustration")} className="mt-4 inline-block text-sm font-bold text-ink underline decoration-accent-orange underline-offset-4 hover:text-accent-orange">
+              <button type="button" onClick={onCustomInquiry} className="mt-4 inline-block text-sm font-bold text-ink underline decoration-accent-orange underline-offset-4 hover:text-accent-orange">
                 Ask about a custom illustration →
-              </a>
+              </button>
               <ul aria-label="More illustration examples" className="mt-5 grid grid-cols-3 gap-2 md:gap-3">
                 {[
                   { file: 'fruit-basket', alt: 'Orange fruit in a blue wire basket' },
@@ -1641,7 +1641,7 @@ export default function App() {
       case 'WINDOW ART':
         return <WindowArtPage onInquiry={() => setInquiry('window-art')} />;
       case 'COMMISSION':
-        return <CommissionPage setShowOrderPopup={openPortraitInquiry} />;
+        return <CommissionPage setShowOrderPopup={openPortraitInquiry} onCustomInquiry={() => setInquiry('custom-illustration')} />;
       case 'FOR BUSINESS':
         return <BusinessPage onInquiry={() => setInquiry('business')} />;
       case 'ABOUT':

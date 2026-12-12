@@ -1,5 +1,5 @@
 export const CONTACT_EMAIL = 'hello@yuqisart.com';
-export type InquiryKind = 'portrait' | 'window-art' | 'business';
+export type InquiryKind = 'portrait' | 'window-art' | 'business' | 'custom-illustration';
 
 export function buildMailto(subject: string, body?: string) {
   const normalized = body?.replace(/\r?\n/g, '\r\n');
@@ -11,6 +11,8 @@ export function buildInquiry(kind: InquiryKind, fields: Record<string, string>) 
     ['Business name', fields.businessName], ['Type of business', fields.businessType],
     ['City or venue', fields.location], ['Approximate quantity', fields.quantity],
     ['Target date', fields.timing], ['Budget range', fields.budget], ['Project idea', fields.idea],
+  ] : kind === 'custom-illustration' ? [
+    ['Project idea', fields.idea], ['How the artwork will be used', fields.usage], ['Target date', fields.timing],
   ] : kind === 'window-art' ? [
     ['Size', fields.size], ['Color', fields.color], ['Placement, shipping or other notes', fields.notes],
   ] : [
@@ -18,15 +20,21 @@ export function buildInquiry(kind: InquiryKind, fields: Record<string, string>) 
     ['Physical print', fields.print === 'yes' ? 'Please quote separately.' : ''],
     ['Notes', fields.notes],
   ];
-  const label = kind === 'business' ? 'Business collaboration' : kind === 'window-art' ? '3D-printed window art' : 'Digital pet portrait';
+  const labels: Record<InquiryKind, string> = {
+    business: 'Business collaboration',
+    'window-art': '3D-printed window art',
+    portrait: 'Digital pet portrait',
+    'custom-illustration': 'Custom illustration',
+  };
   const details = items.filter(([, value]) => value?.trim()).map(([key, value]) => `${key}: ${value.trim()}`);
   const body = [
     'Hi Yuqi,', '',
     kind === 'business'
       ? 'I’d like to discuss a project or partnership with Yuqi’s Art.'
+      : kind === 'custom-illustration' ? 'I’d like to discuss a custom illustration.'
       : `I’d like a quote for ${kind === 'portrait' ? 'a digital pet portrait' : '3D-printed window art'}.`,
     ...(details.length ? ['', ...details] : []),
     '', 'Thank you!',
   ].join('\n');
-  return { subject: `Inquiry: ${label}`, body };
+  return { subject: `Inquiry: ${labels[kind]}`, body };
 }

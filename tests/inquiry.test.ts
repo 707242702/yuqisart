@@ -33,3 +33,12 @@ test('email is encoded as a native draft and text cannot add mailto headers', ()
   assert.equal(url.searchParams.get('body'), 'Hi Yuqi,\r\nA & B are interested?\r\nBcc: example@invalid.test');
   assert.equal(url.searchParams.has('bcc'), false);
 });
+
+test('custom illustration includes project details and excludes pet portrait fields', () => {
+  const request = buildInquiry('custom-illustration', { idea: 'Illustrated pears', usage: 'Seasonal menu', timing: 'March', pets: '2 pets' });
+  assert.equal(request.subject, 'Inquiry: Custom illustration');
+  assert.match(request.body, /Project idea: Illustrated pears/);
+  assert.match(request.body, /How the artwork will be used: Seasonal menu/);
+  assert.match(request.body, /Target date: March/);
+  assert.doesNotMatch(request.body, /Number of pets|2 pets|pet portrait/i);
+});
