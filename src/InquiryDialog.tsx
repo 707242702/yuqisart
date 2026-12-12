@@ -3,6 +3,10 @@ import { X } from 'lucide-react';
 import { CONTACT_EMAIL, buildInquiry, buildMailto, type InquiryKind } from './inquiry';
 
 const fieldClass = 'mt-1.5 w-full rounded-lg border border-ink/15 bg-white/75 px-3 py-2.5 text-base text-ink outline-offset-2 focus:outline-accent-orange md:text-sm';
+const portraitExamples = [
+  { name: 'Authentic', art: '/images/clean/compare-01-b.png', reference: '/images/clean/compare-01-a.png' },
+  { name: 'Artistic', art: '/images/clean/compare-06-b.jpg', reference: '/images/clean/compare-06-a.png' },
+];
 const windowColorExamples = [
   { name: 'Red', image: '/images/clean/window-red.jpg' },
   { name: 'Blue', image: '/images/clean/window-blue.jpg' },
@@ -109,9 +113,27 @@ export function InquiryDialog({ kind, onClose }: { kind: InquiryKind; onClose: (
             <Field label="Number of pets"><select className={fieldClass} {...bind('pets')}>
               <option value="">Select if known</option><option>1 pet ($80)</option><option>2 pets ($120)</option><option>3 pets ($160)</option><option>Ask about another option</option>
             </select></Field>
-            <Field label="Style (optional)"><select className={fieldClass} {...bind('style')}>
-              <option value="">Help me choose</option><option>Authentic</option><option>Artistic</option>
-            </select></Field>
+            <fieldset className="min-w-0 space-y-2 sm:col-span-2">
+              <legend className="text-sm font-medium text-ink/80">Portrait style (optional)</legend>
+              <p className="text-xs text-ink/70">Compare the reference photo and finished illustration, then pick a style if you have a preference.</p>
+              <div className="grid grid-cols-2 gap-2 sm:gap-3">
+                {portraitExamples.map(({ name, art, reference }) => (
+                  <button key={name} type="button" aria-pressed={fields.style === name}
+                    onClick={() => {
+                      setFields(previous => ({ ...previous, style: previous.style === name ? '' : name }));
+                      setCopyStatus('');
+                    }}
+                    className={'min-w-0 rounded-lg border p-2 text-left focus-visible:outline focus-visible:outline-accent-orange ' +
+                      (fields.style === name ? 'border-accent-orange bg-white' : 'border-ink/15 bg-white/45 hover:border-accent-orange')}>
+                    <div className="grid grid-cols-2 gap-1">
+                      <div><img src={reference} alt={name + ' reference photo'} className="aspect-square w-full rounded object-cover" /><span className="block pt-1 text-[10px] text-ink/70">Photo</span></div>
+                      <div><img src={art} alt={name + ' finished illustration'} className="aspect-square w-full rounded object-cover" /><span className="block pt-1 text-[10px] text-ink/70">Illustration</span></div>
+                    </div>
+                    <span className="mt-2 block text-xs font-bold uppercase tracking-wider">{name}</span>
+                  </button>
+                ))}
+              </div>
+            </fieldset>
             <label className="flex items-center gap-2 text-sm text-ink/80 sm:col-span-2">
               <input type="checkbox" checked={fields.print === 'yes'} onChange={event => {
                 setFields(previous => ({ ...previous, print: event.target.checked ? 'yes' : '' }));

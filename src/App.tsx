@@ -1151,9 +1151,10 @@ const WindowArtPage = ({ onInquiry }: { onInquiry: () => void }) => {
       img: '/images/window art/MadeforEverydaySpaces.png',
     },
     {
-      title: 'A Thoughtful Gift',
-      text: 'A simple way to turn a pet into something you can keep close — subtle, personal, and easy to live with.',
-      img: '/images/window art/omni-d2c1fe81-16a6-46ec-b8d0-18d0d58c3b2d.png',
+      title: 'A Closer Look',
+      text: 'See the finish, texture and silhouette of a finished 3D-printed window piece in motion.',
+      video: '/images/window-art/material-detail.mp4',
+      poster: '/images/window-art/material-poster.jpg',
     },
   ];
 
@@ -1241,7 +1242,31 @@ const WindowArtPage = ({ onInquiry }: { onInquiry: () => void }) => {
             {/* Image */}
             <div className="relative w-full aspect-[4/3] overflow-hidden bg-ink/5">
               <AnimatePresence custom={direction} mode="wait">
-                <motion.img
+                {slides[slide].video ? (
+                  <motion.video
+                    key={slide}
+                    src={slides[slide].video}
+                    poster={slides[slide].poster}
+                    aria-label="Window art material detail"
+                    controls
+                    muted
+                    playsInline
+                    preload="metadata"
+                    custom={direction}
+                    variants={variants}
+                    initial="enter"
+                    animate="center"
+                    exit="exit"
+                    onAnimationStart={phase => {
+                      if (phase === 'exit') {
+                        const video = document.querySelector<HTMLVideoElement>('video[aria-label="Window art material detail"]');
+                        video?.pause();
+                      }
+                    }}
+                    transition={{ duration: 0.4, ease: [0.32, 0, 0.67, 0] }}
+                    className="absolute inset-0 h-full w-full bg-ink/5 object-contain"
+                  />
+                ) : <motion.img
                   key={slide}
                   src={slides[slide].img}
                   alt={slides[slide].title}
@@ -1252,11 +1277,11 @@ const WindowArtPage = ({ onInquiry }: { onInquiry: () => void }) => {
                   exit="exit"
                   transition={{ duration: 0.4, ease: [0.32, 0, 0.67, 0] }}
                   className="absolute inset-0 w-full h-full object-cover"
-                />
+                />}
               </AnimatePresence>
             </div>
 
-            {/* Text + nav bar below image */}
+            {/* Text + nav bar below media */}
             <div className="flex items-start justify-between gap-8 pt-6 border-t border-ink/8 mt-0">
               <div className="flex-1 min-h-[80px]">
                 <AnimatePresence mode="wait">
