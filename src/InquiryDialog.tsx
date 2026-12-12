@@ -35,6 +35,7 @@ export function InquiryDialog({ kind, onClose }: { kind: InquiryKind; onClose: (
   const business = product === 'business';
   const windowArt = product === 'window-art';
   const customIllustration = product === 'custom-illustration';
+  const general = product === 'general';
   const { subject, body } = buildInquiry(product, fields);
   function close() {
     dialog.current?.close();
@@ -62,7 +63,7 @@ export function InquiryDialog({ kind, onClose }: { kind: InquiryKind; onClose: (
     setShowText(true);
     try {
       await navigator.clipboard.writeText(text);
-      setCopyStatus('Copied. Paste the message into your email app, then send it.');
+      setCopyStatus('Copied. Paste the address, subject and message into a new email, then send it.');
     } catch {
       setCopyStatus('Automatic copy is unavailable. Select and copy the message below.');
       requestAnimationFrame(() => { fallback.current?.focus(); fallback.current?.select(); });
@@ -93,14 +94,14 @@ export function InquiryDialog({ kind, onClose }: { kind: InquiryKind; onClose: (
         <div className="pr-9">
           <p className="mb-2 text-[10px] font-bold uppercase tracking-[0.3em] text-accent-orange">Yuqi’s Art · Seattle</p>
           <h2 id="inquiry-title" className="text-2xl font-bold uppercase tracking-tight sm:text-3xl">
-            {business ? 'Business inquiry' : customIllustration ? 'Custom illustration inquiry' : 'Request a quote'}
+            {general ? 'Contact Yuqi' : business ? 'Business inquiry' : customIllustration ? 'Custom illustration inquiry' : 'Request a quote'}
           </h2>
           <p className="mt-2 text-sm leading-relaxed text-ink/75">
-            This prepares an email, not an order. Yuqi will confirm the details and total before sending a separate invoice through a payment provider. No payment is taken on this site.
+            {general ? 'Write a note or copy the email address below. This site does not send messages automatically.' : 'This prepares an email, not an order. Yuqi will confirm the details and total before sending a separate invoice through a payment provider. No payment is taken on this site.'}
           </p>
         </div>
 
-        {!business && !customIllustration && (
+        {!general && !business && !customIllustration && (
           <Field label="Artwork">
             <select className={fieldClass} value={product} onChange={event => {
               setProduct(event.target.value as InquiryKind);
@@ -112,7 +113,7 @@ export function InquiryDialog({ kind, onClose }: { kind: InquiryKind; onClose: (
           </Field>
         )}
 
-        <div className="grid gap-4 sm:grid-cols-2">
+        {!general && <div className="grid gap-4 sm:grid-cols-2">
           {business ? <>
             <Field label="Business name"><input className={fieldClass} maxLength={90} {...bind('businessName')} /></Field>
             <Field label="Type of business"><input className={fieldClass} placeholder="Grooming salon, café, shop…" maxLength={80} {...bind('businessType')} /></Field>
@@ -161,7 +162,7 @@ export function InquiryDialog({ kind, onClose }: { kind: InquiryKind; onClose: (
               Quote a physical print separately
             </label>
           </>}
-        </div>
+        </div>}
 
         {windowArt && (
           <section aria-label="Window art material and color examples" className="space-y-3 rounded-xl border border-ink/10 bg-white/30 p-3.5">
@@ -196,15 +197,15 @@ export function InquiryDialog({ kind, onClose }: { kind: InquiryKind; onClose: (
           </section>
         )}
 
-        <Field label={business || customIllustration ? 'What are you planning?' : 'Anything else? (optional)'}>
+        <Field label={general ? 'Message' : business || customIllustration ? 'What are you planning?' : 'Anything else? (optional)'}>
           <textarea className={fieldClass} rows={3} maxLength={500}
-            placeholder={business ? 'Tell me about your space, artwork idea, or partnership.' : customIllustration ? 'Tell me what you’d like illustrated.' : windowArt ? 'Where will it go? Include a city or postal code if you need shipping.' : 'Pet names, a favorite pose, or a gift date.'}
-            {...bind(business || customIllustration ? 'idea' : 'notes')} />
+            placeholder={general ? 'What can I help you with?' : business ? 'Tell me about your space, artwork idea, or partnership.' : customIllustration ? 'Tell me what you’d like illustrated.' : windowArt ? 'Where will it go? Include a city or postal code if you need shipping.' : 'Pet names, a favorite pose, or a gift date.'}
+            {...bind(general || business || customIllustration ? 'idea' : 'notes')} />
         </Field>
 
-        <p className="text-sm leading-relaxed text-ink/75">
+        {!general && <p className="text-sm leading-relaxed text-ink/75">
           {business ? 'If you have a photo of the space or a reference, attach it before sending or in a follow-up.' : customIllustration ? 'If you have reference images, attach them in your email or send them in a follow-up.' : 'Attach one or more clear pet photos in your email app, or send them in a follow-up. This site doesn’t upload your photos.'}
-        </p>
+        </p>}
         <div className="flex flex-wrap gap-2">
           <a href={buildMailto(subject, body)} onClick={() => setOpening(true)}
             className={actionClass + ' bg-ink text-bg hover:bg-accent-orange'}>Open email draft</a>

@@ -8,7 +8,7 @@ import Matter from 'matter-js';
 import { motion, AnimatePresence } from 'motion/react';
 import { Menu, X, ArrowRight, Github, Twitter, Instagram, PawPrint, ChevronDown, ChevronLeft, ChevronRight, Dog, Mail } from 'lucide-react';
 
-import { buildMailto, type InquiryKind } from './inquiry';
+import type { InquiryKind } from './inquiry';
 import { InquiryDialog } from './InquiryDialog';
 import { PAGE_PATHS, getPageFromPath } from './routes';
 
@@ -124,7 +124,7 @@ const InteractiveLetter = ({ char }: { char: string, key?: string }) => {
   );
 };
 
-const Sidebar = ({ activePage, setActivePage, isOpen, setIsOpen, setActiveOverlay }: { activePage: string, setActivePage: (page: string) => void, isOpen?: boolean, setIsOpen?: (open: boolean) => void, setActiveOverlay: (overlay: string | null) => void }) => {
+const Sidebar = ({ activePage, setActivePage, isOpen, setIsOpen, setActiveOverlay, onContact }: { activePage: string, setActivePage: (page: string) => void, isOpen?: boolean, setIsOpen?: (open: boolean) => void, setActiveOverlay: (overlay: string | null) => void, onContact: () => void }) => {
   const menuItems = [
     { name: 'HOME', color: '#DB562E' },
     { name: 'PORTRAITS', color: '#8DB7D2' },
@@ -206,16 +206,17 @@ const Sidebar = ({ activePage, setActivePage, isOpen, setIsOpen, setActiveOverla
 
           {/* Highlighted Social Links */}
           <div className="flex gap-3 items-center mt-2">
-            <motion.a
-              href={buildMailto("Inquiry: Yuqi's Art")}
-              aria-label="Email Yuqi"
+            <motion.button
+              type="button"
+              onClick={() => { setIsOpen?.(false); onContact(); }}
+              aria-label="Contact Yuqi"
               whileHover={{ scale: 1.2, rotate: -5 }}
               whileTap={{ scale: 0.9 }}
               className="w-7 h-7 flex items-center justify-center bg-[#DB562E] text-white fuzzy shadow-lg"
               style={{ borderRadius: '60% 40% 30% 70% / 60% 30% 70% 40%' }}
             >
               <Mail size={12} strokeWidth={2} />
-            </motion.a>
+            </motion.button>
             <motion.a 
               href="https://www.instagram.com/spaceyuqio/" 
               target="_blank" 
@@ -1666,6 +1667,7 @@ export default function App() {
         </button>
         <button 
           onClick={() => setIsMobileMenuOpen(true)}
+          aria-label="Open menu"
           className="p-2"
         >
           <Menu size={20} className="landscape:w-4 landscape:h-4" />
@@ -1817,6 +1819,7 @@ export default function App() {
           isOpen={isMobileMenuOpen} 
           setIsOpen={setIsMobileMenuOpen}
           setActiveOverlay={setActiveOverlay}
+          onContact={() => setInquiry('general')}
         />
       </aside>
 

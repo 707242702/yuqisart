@@ -1,5 +1,5 @@
 export const CONTACT_EMAIL = 'hello@yuqisart.com';
-export type InquiryKind = 'portrait' | 'window-art' | 'business' | 'custom-illustration';
+export type InquiryKind = 'portrait' | 'window-art' | 'business' | 'custom-illustration' | 'general';
 
 export function buildMailto(subject: string, body?: string) {
   const normalized = body?.replace(/\r?\n/g, '\r\n');
@@ -7,6 +7,9 @@ export function buildMailto(subject: string, body?: string) {
 }
 
 export function buildInquiry(kind: InquiryKind, fields: Record<string, string>) {
+  if (kind === 'general') {
+    return { subject: 'Inquiry: General', body: ['Hi Yuqi,', '', fields.idea?.trim() || '', '', 'Thank you!'].join('\n') };
+  }
   const items: [string, string][] = kind === 'business' ? [
     ['Business name', fields.businessName], ['Type of business', fields.businessType],
     ['City or venue', fields.location], ['Approximate quantity', fields.quantity],
@@ -20,7 +23,7 @@ export function buildInquiry(kind: InquiryKind, fields: Record<string, string>) 
     ['Physical print', fields.print === 'yes' ? 'Please quote separately.' : ''],
     ['Notes', fields.notes],
   ];
-  const labels: Record<InquiryKind, string> = {
+  const labels: Record<Exclude<InquiryKind, 'general'>, string> = {
     business: 'Business collaboration',
     'window-art': '3D-printed window art',
     portrait: 'Digital pet portrait',

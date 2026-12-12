@@ -42,3 +42,9 @@ test('custom illustration includes project details and excludes pet portrait fie
   assert.match(request.body, /Target date: March/);
   assert.doesNotMatch(request.body, /Number of pets|2 pets|pet portrait/i);
 });
+
+test('general contact has its own neutral subject and exact customer message', () => {
+  const request = buildInquiry('general', { idea: 'Do you ship to Canada?', size: 'Large' });
+  assert.equal(request.subject, 'Inquiry: General');
+  assert.equal(request.body, 'Hi Yuqi,\n\nDo you ship to Canada?\n\nThank you!');
+});
