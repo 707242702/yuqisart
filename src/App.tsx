@@ -6,11 +6,11 @@
 import React, { useEffect, useRef, useState, useMemo } from 'react';
 import Matter from 'matter-js';
 import { motion, AnimatePresence } from 'motion/react';
-import { Menu, X, ArrowRight, Github, Twitter, Instagram, PawPrint, ChevronDown, ChevronLeft, ChevronRight, Dog, Mail } from 'lucide-react';
+import { Menu, X, ArrowRight, Github, Twitter, Instagram, PawPrint, ChevronDown, ChevronLeft, ChevronRight, Dog, Mail, ShoppingBag } from 'lucide-react';
 
 import type { InquiryKind } from './inquiry';
 import { InquiryDialog } from './InquiryDialog';
-import { PAGE_PATHS, getPageFromPath } from './routes';
+import { ETSY_SHOP_URL, PAGE_PATHS, PAGE_SEO, SITE_URL, getPageFromPath } from './routes';
 
 const AnimalFace = ({ type, color = "currentColor", size = 40, className = "" }: { type: 'CAT' | 'DOG' | 'SMILE', color?: string, size?: number, className?: string }) => {
   return (
@@ -221,12 +221,26 @@ const Sidebar = ({ activePage, setActivePage, isOpen, setIsOpen, setActiveOverla
               href="https://www.instagram.com/spaceyuqio/" 
               target="_blank" 
               rel="noopener noreferrer"
+              aria-label="Instagram"
               whileHover={{ scale: 1.2, rotate: 5 }}
               whileTap={{ scale: 0.9 }}
               className="w-7 h-7 flex items-center justify-center bg-[#8DB7D2] text-white fuzzy shadow-lg"
               style={{ borderRadius: '40% 60% 70% 30% / 40% 50% 60% 40%' }}
             >
               <Instagram size={12} strokeWidth={2} />
+            </motion.a>
+            <motion.a
+              href={ETSY_SHOP_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="Shop Yuqi's Art on Etsy"
+              title="Shop on Etsy"
+              whileHover={{ scale: 1.2, rotate: -5 }}
+              whileTap={{ scale: 0.9 }}
+              className="w-7 h-7 flex items-center justify-center bg-[#3C6CA2] text-white fuzzy shadow-lg"
+              style={{ borderRadius: '50% 50% 40% 60% / 60% 40% 60% 40%' }}
+            >
+              <ShoppingBag size={12} strokeWidth={2} />
             </motion.a>
           </div>
         </div>
@@ -810,7 +824,17 @@ const PortraitsPage = ({ setActivePage, setShowOrderPopup }: { setActivePage: (p
               Request a Portrait Quote <ArrowRight size={16} className="shrink-0" aria-hidden="true" />
             </button>
             <p className="mt-3 text-center text-xs leading-snug text-ink/70">
-              USD. Prints and shipping quoted separately.
+              USD direct studio pricing (no platform fees). Prints and shipping quoted separately.
+            </p>
+            <p className="mt-2 text-center">
+              <a
+                href={ETSY_SHOP_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 text-xs font-medium text-ink underline decoration-accent-orange/60 underline-offset-4 transition-colors hover:text-accent-orange"
+              >
+                Prefer instant checkout? Shop on Etsy →
+              </a>
             </p>
             <details className="group mt-2.5 text-center">
               <summary className="mx-auto flex min-h-6 w-fit cursor-pointer list-none items-center gap-1.5 text-xs font-normal text-ink underline decoration-ink/30 underline-offset-4 hover:decoration-ink [&::-webkit-details-marker]:hidden">
@@ -1224,6 +1248,14 @@ const WindowArtPage = ({ onInquiry }: { onInquiry: () => void }) => {
               <span className="text-[9px] text-ink/30 uppercase tracking-widest pl-10">
                 Lead time confirmed in your quote
               </span>
+              <a
+                href={ETSY_SHOP_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="pl-10 pt-1 whitespace-nowrap text-xs font-medium text-ink/80 underline decoration-accent-orange/60 underline-offset-4 transition-colors hover:text-accent-orange"
+              >
+                Or shop window art on Etsy →
+              </a>
             </div>
           </div>
 
@@ -1368,6 +1400,14 @@ const CommissionPage = ({ setShowOrderPopup, onCustomInquiry }: { setShowOrderPo
                 <span className="inline-block whitespace-nowrap">Portraits from $80</span>{' · '}
                 <span className="inline-block whitespace-nowrap">Window Art from $45</span>
               </p>
+              <a
+                href={ETSY_SHOP_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="pt-1 text-center text-xs font-medium text-ink/80 underline decoration-accent-orange/60 underline-offset-4 transition-colors hover:text-accent-orange"
+              >
+                Or order ready-made pieces on Etsy →
+              </a>
             </div>
             <section aria-labelledby="other-commission-title" className="mt-10 w-full max-w-sm border-t border-ink/10 pt-6">
               <h3 id="other-commission-title" className="text-sm font-bold text-ink">Have something else in mind?</h3>
@@ -1620,6 +1660,18 @@ export default function App() {
       window.history.pushState({ page }, '', path);
     }
   };
+
+  useEffect(() => {
+    const seo = PAGE_SEO[activePage] || PAGE_SEO.HOME;
+    const route = PAGE_PATHS[activePage] || '/';
+    document.title = seo.title;
+    const descMeta = document.querySelector('meta[name="description"]');
+    if (descMeta) descMeta.setAttribute('content', seo.description);
+    const canonical = document.querySelector('link[rel="canonical"]');
+    if (canonical) {
+      canonical.setAttribute('href', route === '/' ? `${SITE_URL}/` : `${SITE_URL}${route}`);
+    }
+  }, [activePage]);
 
   useEffect(() => {
     const handlePopState = () => {
